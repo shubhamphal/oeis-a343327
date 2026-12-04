@@ -1,0 +1,1297 @@
+\documentclass[11pt,reqno]{amsart}
+
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amssymb,mathtools}
+\usepackage{booktabs}
+\usepackage[expansion=false]{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage[hidelinks,hypertexnames=false]{hyperref}
+
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+
+\newcommand{\leandecl}[2]{\texttt{#1} (\texttt{OeisA343327.lean\#L#2})}
+
+\title[Natural Ordering of Primes and Fiber Structure of OEIS A343327]{Natural Ordering of Primes and Complete Fiber Structure of OEIS A343327}
+
+\author{Shubham Milind Phal}
+\author{Gemini (Google DeepMind)}
+
+\subjclass[2020]{Primary 11A25, 11B37; Secondary 11A41, 11N56}
+\keywords{Divisor function, self-referential recurrence, prime ordering, dyadic exponent completion, fiber multiplicity, OEIS A343327}
+
+\begin{document}
+
+\begin{abstract}
+Consider the self-referential integer sequence $(a(n))_{n \ge 1}$ defined by
+$a(1) = 1$ and, for every $n \ge 1$,
+$a(n + 1) = d(a(n)) \cdot |\{1 \le k \le n : d(a(k)) = d(a(n))\}|$, where
+$d(m)$ denotes the number of positive divisors of $m$. We prove unconditionally
+that after the initial occurrence $a(3) = 2$, the prime terms of
+$(a(n))_{n \ge 1}$ appear in strictly increasing natural order, and that every
+prime occurs uniquely from index $4$ onward, yielding an order isomorphism
+between $\{i \ge 4 : a(i) \text{ is prime}\}$ and the sequence of prime
+numbers. The argument combines a sharp multiplicative fourth-moment inequality
+$25025\,d(n)^4 \le 127401984\,n$ with a dyadic exponent-completion multiplier
+and an elementary central-binomial prime-counting bound, proving a
+power-of-two cascade: for every $m \ge 10$, any term
+$a(n) \ge \lceil 2^{4m}/5091 \rceil$ is preceded by an occurrence of
+$2^{m - 1}$. From this cascade we deduce that the first-occurrence index of
+$2^e$ is strictly increasing over all $e \ge 0$, establish explicit two-sided
+exponential bounds $2^{(p - 3)/2} < i(p) \le p \cdot 2^{4p - 12}$ on the index
+$i(p)$ of each odd prime $p \ge 11$, prove that every divisor-count fiber
+$D \ge 2$ is infinite, deduce surjectivity onto all positive integers together
+with the exact multiplicity $d(m) - 1$ for every $m \ge 3$, and show that
+$a(i(p) - 1) = 2^{p - 1}$ for $p \in \{3, 5, 7\}$ and for every prime
+$p \ge 250000$ (with all prime-power predecessors $q^{p - 1}$, $q \ge 5$,
+excluded for every prime $p \ge 59$). All main theorems have been formally
+verified in Lean~4 and Mathlib.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction and main results}\label{sec:intro}
+
+Let $d(m) = \sum_{u \mid m} 1$ denote the classical divisor-counting
+function~\cite{Slo} for positive integers $m \ge 1$. On April~12, 2021, David
+James Sycamore introduced the sequence OEIS A343327~\cite{Syc21}, defined by
+$a(1) = 1$ and, for every $n \ge 1$,
+\begin{equation}\label{eq:def-sum}
+  a(n + 1) = \sum_{\substack{1 \le k \le n \\ d(a(k)) = d(a(n))}} d(a(k)).
+\end{equation}
+Writing $d_n = d(a(n))$ and defining the cumulative divisor-count frequency
+\begin{equation}\label{eq:def-freq}
+  c_D(n) = |\{1 \le k \le n : d(a(k)) = D\}| \qquad (D \ge 1,\; n \ge 0),
+\end{equation}
+the recurrence~\eqref{eq:def-sum} takes the multiplicative form
+\begin{equation}\label{eq:def-mult}
+  a(n + 1) = d_n\,c_{d_n}(n) \qquad (n \ge 1).
+\end{equation}
+The first thirty terms of $(a(n))_{n \ge 1}$ are
+\begin{gather*}
+  1, 1, 2, 2, 4, 3, 6, 4, 6, 8, 12, 6, 16, 5, 8,\\
+  20, 12, 18, 24, 8, 24, 16, 10, 28, 30, 24, 32, 36, 9, 9, \ldots
+\end{gather*}
+Because $a(n + 1)$ is the product of $d_n$ and $c_{d_n}(n)$, an index
+$i = n + 1 \ge 4$ yields a prime value $a(i) = p$ precisely when $d_n = p$ is
+prime and $n$ is the very first index whose term has $p$ divisors (so
+$c_p(n) = 1$). Since $d(m) = p$ with $p$ prime holds if and only if
+$m = q^{p - 1}$ for some prime $q$ (with smallest representative $2^{p - 1}$,
+recorded by Labos Elemer in OEIS A061286~\cite{Ele01}), each odd prime $p$
+enters $(a(n))_{n \ge 1}$ one step after the earliest appearance of a
+$(p - 1)$-st power of a prime.
+
+David James Sycamore~\cite{Syc21} conjectured that, after the initial
+occurrence $a(3) = 2$, the prime terms of $(a(n))_{n \ge 1}$ appear in their
+natural order. Computations by Michael De Vlieger (May~1, 2021; see also the
+implementation by Michel Marcus, April~28, 2021) reported in~\cite{Syc21}
+confirmed that for $1 \le n \le 2^{20}$ the only prime terms are
+$2, 2, 3, 5, 7, 11, 13, 17, 19$, occurring at indices
+$3, 4, 6, 14, 42, 507, 1939, 22454, 90322$. Sycamore~\cite{Syc21} further
+proposed that every positive integer occurs in $(a(n))_{n \ge 1}$, that each
+integer $m > 2$ appears with multiplicity $d(m) - 1$, that each odd prime
+occurs uniquely and is flanked by composite even numbers, and that the term
+preceding each odd prime $p$ is the first occurrence of $2^{p - 1}$.
+
+From an analytic standpoint, the central obstacle to ruling out an out-of-order
+prime pair $a(i) = p_2 > p_1 = a(j)$ with $4 \le i < j$ is a high-divisor-count
+jump. Writing $a(i - 1) = q^{p_2 - 1} = d_{i - 2}\,c_{d_{i - 2}}(i - 2)$ gives
+$d_{i - 2} = q^r$ and $c_{q^r}(i - 2) = q^{p_2 - 1 - r}$ for some
+$1 \le r \le p_2 - 1$. When $r \le p_1 - 1$, the frequency $c_{q^r}(n)$
+increments by at most $1$ per step and therefore passes through
+$q^{p_1 - 1 - r}$ before reaching $q^{p_2 - 1 - r}$, producing $q^{p_1 - 1}$
+and hence $p_1$ ahead of index $i$. When $r \ge p_1$, however, this discrete
+intermediate-value argument gives nothing directly: an integer such as a
+product of the first $r$ Fermi--Dirac primes~\cite{Bow99} (whose minimal values
+with $2^r$ divisors form OEIS A037992~\cite{Low99}) could in principle achieve
+$d(a(i - 2)) = 2^r$ with $r \ge p_1$ on its very first visit to the fiber
+$D = 2^r$, jumping straight to $2^{p_2 - 1}$ without $c_{2^s}$ ever having
+reached $2^{p_1 - 1 - s}$ for any $s < p_1$.
+
+Our key observation is that reaching any term with $d(N) \ge 2^{p_1}$ forces
+$N$ itself to be at least $\lceil 2^{4 p_1}/5091 \rceil$, and tracing the
+\emph{earliest} entry of $(a(n))_{n \ge 1}$ into
+$[\lceil 2^{4 p_1}/5091 \rceil, \infty)$ reveals a precursor fiber
+$D < 2^{p_1}$ whose multiples $D \cdot 1, D \cdot 2, \ldots, D \cdot (c_D(u) - 1)$
+have all already occurred in the sequence. Multiplying $D$ by a small
+\emph{dyadic completion factor} $t_0(D) \le D/2$ adjusts every prime-power
+factor of $D$ to a power of the form $w^{2^e - 1}$, collapsing the divisor
+count $d(D\,t_0(D))$ to a pure power of two $2^{K_0(D)}$ with
+$K_0(D) \le p_1 - 1$. Varying a fresh prime factor $w$ over all primes up to
+$(\lceil 2^{4 p_1}/5091 \rceil - 1)/(D\,t_0(D))$ then injects a large family of
+earlier terms into the single dyadic fiber $2^{K_0(D) + 1}$, exceeding its
+avoidance cap $2^{p_1 - 2 - K_0(D)} - 1$ for every $p_1 \ge 10$ by an
+elementary central-binomial prime-counting estimate in the tradition of
+Chebyshev and Hardy--Wright~\cite{HW08}.
+
+We now state our main results in precise form.
+
+\begin{theorem}[Natural ordering, existence, and uniqueness of primes]\label{thm:primes}
+The prime terms of OEIS A343327 satisfy the following properties:
+\begin{enumerate}
+  \item For all integers $4 \le i < j$, if $a(i)$ and $a(j)$ are prime, then
+    $a(i) < a(j)$.
+  \item For every prime $p$, there exists a unique index $i(p) \ge 4$ such that
+    $a(i(p)) = p$. Moreover, $p \mapsto i(p)$ is strictly increasing on the set
+    of primes.
+  \item Enumerating $\{i \ge 4 : a(i) \text{ is prime}\}$ in increasing order
+    as $i_0 < i_1 < i_2 < \ldots$ and the prime numbers as
+    $p_0 < p_1 < p_2 < \ldots$ (with $p_0 = 2$ and $i_0 = 4$), one has
+    $a(i_k) = p_k$ for every integer $k \ge 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Flanking structure and effective two-sided bounds]\label{thm:flanking}
+For every odd prime $p$, let $i(p) \ge 6$ be the unique index with
+$a(i(p)) = p$. Then:
+\begin{enumerate}
+  \item There exists a prime $q$ such that $a(i(p) - 1) = q^{p - 1}$ (in
+    particular, $a(i(p) - 1)$ is composite), and
+    $a(i(p) + 1) = 2(\pi(p) + 1)$ is an even composite integer, where $\pi(p)$
+    denotes the number of primes not exceeding $p$.
+  \item One has $2^{(p - 3)/2} < i(p)$ for every odd prime $p$, and
+    \begin{equation}\label{eq:prime-bounds}
+      2^{(p - 3)/2} < i(p) \le p \cdot 2^{4p - 12}
+      \qquad \text{for every prime } p \ge 11.
+    \end{equation}
+\end{enumerate}
+\end{theorem}
+
+The analytic backbone of Theorems~\ref{thm:primes} and~\ref{thm:flanking}
+consists of the following explicit divisor bound (in the spirit of
+Ramanujan~\cite{Ram15}, Alaoglu--Erd\H{o}s~\cite{AE44}, and
+Nicolas--Robin~\cite{NR83}) and the resulting power-of-two cascade.
+
+\begin{theorem}[Sharp fourth-moment divisor inequality]\label{thm:fourth-moment}
+For every integer $n \ge 1$,
+\begin{equation}\label{eq:fourth-moment}
+  25025\,d(n)^4 \le 127401984\,n,
+\end{equation}
+with equality at $n_* = 21621600 = 2^5 \cdot 3^3 \cdot 5^2 \cdot 7 \cdot 11
+\cdot 13$, where $d(n_*) = 576$ and
+$d(n_*)^4 / n_* = 127401984 / 25025 = 5090.988372$ (rounded to six decimal
+places). In particular, $d(n)^4 \le 5091\,n$ for all $n \ge 1$.
+\end{theorem}
+
+\begin{theorem}[Power-of-two cascade]\label{thm:cascade}
+For every integer $m \ge 10$, set
+\begin{equation}\label{eq:Bm}
+  B(m) = \left\lceil \frac{2^{4m}}{5091} \right\rceil
+       = \left\lfloor \frac{2^{4m} + 5090}{5091} \right\rfloor.
+\end{equation}
+If $n \ge 1$ satisfies $a(n) \ge B(m)$, then there exists an index
+$1 \le k < n$ such that $a(k) = 2^{m - 1}$.
+\end{theorem}
+
+Combining Theorem~\ref{thm:cascade} with a certified computation of the first
+$141$ terms settles the global first-occurrence ordering of all powers of two
+with no threshold restriction.
+
+\begin{theorem}[Unconditional strict ordering of first power-of-two occurrences]\label{thm:two-pow}
+For every integer $e \ge 0$, the set $\{n \ge 1 : a(n) = 2^e\}$ is nonempty,
+and its minimum $g(e) = \min\{n \ge 1 : a(n) = 2^e\}$ is strictly increasing:
+$g(e_1) < g(e_2)$ for all $0 \le e_1 < e_2$.
+\end{theorem}
+
+Once infinitely many primes are known to appear, a three-stage multiplicative
+bootstrap resolves the global structure of all divisor-count fibers and proves
+Sycamore's surjectivity and exact multiplicity assertions unconditionally.
+
+\begin{theorem}[Divisor-count fibers, surjectivity, and exact multiplicity]\label{thm:fibers}
+The sequence OEIS A343327 has the following global fiber structure:
+\begin{enumerate}
+  \item The fiber $\{n \ge 1 : d(a(n)) = 1\}$ equals $\{1, 2\}$, whereas for
+    every integer $D \ge 2$ the fiber $\{n \ge 1 : d(a(n)) = D\}$ is infinite.
+  \item Every positive integer $m \ge 1$ occurs in $(a(n))_{n \ge 1}$.
+  \item For every positive integer $m \ge 1$, the total multiplicity
+    $\mu(m) = |\{n \ge 1 : a(n) = m\}|$ is finite and given in closed form by
+    \begin{equation}\label{eq:mult}
+      \mu(m) = \begin{cases}
+        2, & \text{if } m \in \{1, 2\}, \\
+        d(m) - 1, & \text{if } m \ge 3.
+      \end{cases}
+    \end{equation}
+\end{enumerate}
+\end{theorem}
+
+Finally, refining the dyadic prime pump to compare $2^{p - 1}$ against odd
+prime powers $q^{p - 1}$ establishes Sycamore's predecessor law for all primes
+$p \ge 250000$ (as well as the small primes) and eliminates every prime base
+$q \ge 5$ already from $p = 59$ onward.
+
+\begin{theorem}[Predecessors of odd prime occurrences]\label{thm:pred}
+Let $p$ be an odd prime and let $i(p)$ be the unique index with $a(i(p)) = p$.
+\begin{enumerate}
+  \item If $p \ge 59$, then $a(i(p) - 1) \in \{2^{p - 1}, 3^{p - 1}\}$.
+  \item If $p \in \{3, 5, 7\}$ or $p \ge 250000$, then
+    $a(i(p) - 1) = 2^{p - 1}$ and $i(p) - 1 = g(p - 1)$; in particular,
+    $a(i(p))$ is flanked on both sides by even composite integers.
+\end{enumerate}
+\end{theorem}
+
+Note that in Theorem~\ref{thm:pred}(2) the finite range $11 \le p < 250000$ is
+not required for Theorem~\ref{thm:primes}: our proof of the natural prime
+ordering handles every prime base $q \ge 2$ uniformly. In addition, direct
+evaluation through $n = 100000$ confirms $a(i(p) - 1) = 2^{p - 1}$ for
+$p \in \{11, 13, 17, 19\}$ as well (Table~\ref{tab:primes}), and we discuss
+sharpening the threshold $250000$ further in Section~\ref{sec:pred}.
+
+\section{Elementary recurrence structure and certified initial segment}\label{sec:elem}
+
+We begin with the basic monotonicity, discrete intermediate-value, and
+prime-characterization properties of the recurrence~\eqref{eq:def-mult}.
+Directly from \eqref{eq:def-sum}--\eqref{eq:def-mult}, one has $a(1) = 1$ (so
+$d_1 = 1$ and $c_1(1) = 1$), $a(2) = 1 \cdot 1 = 1$ (so $d_2 = 1$ and
+$c_1(2) = 2$), and $a(3) = 1 \cdot 2 = 2$.
+
+\begin{lemma}[Positivity and unit-divisor fiber]\label{lem:pos}
+One has $a(n) \ge 1$ for all $n \ge 1$, and $a(n) \ge 2$ and $d_n \ge 2$ for
+all $n \ge 3$. Consequently, $\{n \ge 1 : d_n = 1\} = \{1, 2\}$.
+\end{lemma}
+
+\begin{proof}
+Positivity follows by induction on $n$: $a(1) = 1$, and if $a(m) \ge 1$ then
+$d_m \ge 1$ (since $1 \mid a(m)$) and $c_{d_m}(m) \ge 1$ (since $k = m$ belongs
+to the defining set in~\eqref{eq:def-freq}), so
+$a(m + 1) = d_m\,c_{d_m}(m) \ge 1$. Similarly, $a(3) = 2$, and if $a(m) \ge 2$
+with $m \ge 3$, then $1$ and $a(m)$ are distinct divisors of $a(m)$, giving
+$d_m \ge 2$ and $a(m + 1) = d_m\,c_{d_m}(m) \ge d_m \ge 2$. Since $d(x) = 1$ if
+and only if $x = 1$, it follows that $d_n = 1$ holds precisely for
+$n \in \{1, 2\}$.
+\end{proof}
+
+\begin{lemma}[Discrete intermediate value, step uniqueness, and prime-power cap]\label{lem:ivp}
+For every $D \ge 1$ and $n \ge 0$, one has $c_D(0) = 0$ and
+$c_D(n + 1) = c_D(n) + \mathbf{1}_{d_{n + 1} = D}$. Hence:
+\begin{enumerate}
+  \item If $1 \le t \le c_D(n)$, there exists an index $1 \le k \le n$ such
+    that $d_k = D$, $c_D(k) = t$, and $a(k + 1) = D\,t$.
+  \item If $k_1, k_2 \ge 1$ satisfy $d_{k_1} = d_{k_2} = D$ and
+    $c_D(k_1) = c_D(k_2)$, then $k_1 = k_2$.
+  \item Let $q \ge 1$, $m \ge 2$, $1 \le s \le m - 1$, and $u \ge 0$. If
+    $a(k) \ne q^{m - 1}$ for every $1 \le k \le u + 1$, then
+    \begin{equation}\label{eq:cap}
+      c_{q^s}(u) < q^{m - 1 - s}.
+    \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For~(1), induct on $n$: the case $n = 0$ is vacuous since $c_D(0) = 0$, and if
+$t \le c_D(m + 1)$ fails for $c_D(m)$, then $c_D(m + 1) = c_D(m) + 1 = t$ with
+$d_{m + 1} = D$, so $k = m + 1$ satisfies $a(k + 1) = D\,t$
+by~\eqref{eq:def-mult}. For~(2), if $k_1 < k_2$, then
+$c_D(k_1) \le c_D(k_2 - 1) = c_D(k_2) - 1 < c_D(k_2)$, a contradiction;
+symmetry handles $k_2 < k_1$. For~(3), if $c_{q^s}(u) \ge q^{m - 1 - s} \ge 1$,
+applying~(1) with $D = q^s$ and $t = q^{m - 1 - s}$ yields $1 \le k \le u$ with
+$a(k + 1) = q^s \cdot q^{m - 1 - s} = q^{m - 1}$ and $2 \le k + 1 \le u + 1$,
+contradicting the avoidance hypothesis.
+\end{proof}
+
+\begin{lemma}[Characterization and uniqueness of prime occurrences]\label{lem:prime-char}
+The following hold:
+\begin{enumerate}
+  \item For every integer $n \ge 3$, the term $a(n + 1)$ is prime if and only
+    if $d_n$ is prime and $c_{d_n}(n) = 1$, in which case $a(n + 1) = d_n$.
+  \item If $i, j \ge 4$ satisfy $a(i) = a(j)$ with $a(i)$ prime, then $i = j$.
+    In particular, every odd prime occurs at most once in the entire sequence
+    $(a(n))_{n \ge 1}$, and the prime $2$ occurs solely at $n \in \{3, 4\}$.
+  \item If $N \ge 1$ satisfies $d(N) = p$ with $p$ prime, then $N = q^{p - 1}$
+    for a prime $q$.
+  \item If $q$ is prime and $x\,y = q^e$ with $x \ge 2$, then $x = q^r$ and
+    $y = q^{e - r}$ for some integer $1 \le r \le e$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) By Lemma~\ref{lem:pos}, $d_n \ge 2$, while $c_{d_n}(n) \ge 1$. Thus the
+product $a(n + 1) = d_n\,c_{d_n}(n)$ is prime if and only if the second factor
+is $1$ and the first factor $d_n$ is prime, giving $a(n + 1) = d_n$.
+
+(2) Write $i = u + 1$ and $j = v + 1$ with $u, v \ge 3$. By~(1),
+$d_u = a(i) = a(j) = d_v = p$ and $c_p(u) = c_p(v) = 1$, so $u = v$ by
+Lemma~\ref{lem:ivp}(2). Since $a(1) = a(2) = 1$ and $a(3) = a(4) = 2$, no odd
+prime appears for $n \le 3$, and $2$ appears solely at $n = 3, 4$.
+
+(3) Since $d(1) = 1 \ne p$, we have $N \ge 2$; writing the canonical prime
+factorization $N = \prod_{j = 1}^{\omega} q_j^{\alpha_j}$ with $\alpha_j \ge 1$
+gives $p = d(N) = \prod_{j = 1}^{\omega} (\alpha_j + 1)$~\cite{HW08}. Each
+factor satisfies $\alpha_j + 1 \ge 2$, so primality of $p$ forces $\omega = 1$
+and $\alpha_1 = p - 1$.
+
+(4) Since $x \mid q^e$ and $x \ge 2$, unique factorization yields $x = q^r$
+with $1 \le r \le e$, and canceling $q^r > 0$ gives $y = q^{e - r}$.
+\end{proof}
+
+For the small-prime base cases of Theorem~\ref{thm:primes}
+($p_1 \in \{2, 3, 5, 7\}$) and Theorem~\ref{thm:two-pow} ($0 \le e_1 \le 8$),
+we evaluate the recurrence directly. Table~\ref{tab:prefix} displays $a(n)$,
+$d_n$, and $c_{d_n}(n)$ for $1 \le n \le 42$.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact values of $a(n)$, $d_n = d(a(n))$, and $c_{d_n}(n)$ for
+$1 \le n \le 42$, with $a(n + 1) = d_n\,c_{d_n}(n)$ at every step. For
+$4 \le n \le 42$, the prime terms occur precisely at $n \in \{4, 6, 14, 42\}$,
+taking the strictly increasing values $2, 3, 5, 7$.}\label{tab:prefix}
+\small
+\begin{tabular}{@{}rrrr@{\hspace{1.4em}}rrrr@{\hspace{1.4em}}rrrr@{}}
+\toprule
+$n$ & $a(n)$ & $d_n$ & $c_{d_n}(n)$ & $n$ & $a(n)$ & $d_n$ & $c_{d_n}(n)$ & $n$ & $a(n)$ & $d_n$ & $c_{d_n}(n)$ \\
+\midrule
+ 1 &  1 & 1 & 1 & 15 &  8 & 4 & 5 & 29 &  9 &  3 & 3 \\
+ 2 &  1 & 1 & 2 & 16 & 20 & 6 & 2 & 30 &  9 &  3 & 4 \\
+ 3 &  2 & 2 & 1 & 17 & 12 & 6 & 3 & 31 & 12 &  6 & 7 \\
+ 4 &  2 & 2 & 2 & 18 & 18 & 6 & 4 & 32 & 42 &  8 & 5 \\
+ 5 &  4 & 3 & 1 & 19 & 24 & 8 & 1 & 33 & 40 &  8 & 6 \\
+ 6 &  3 & 2 & 3 & 20 &  8 & 4 & 6 & 34 & 48 & 10 & 1 \\
+ 7 &  6 & 4 & 1 & 21 & 24 & 8 & 2 & 35 & 10 &  4 & 8 \\
+ 8 &  4 & 3 & 2 & 22 & 16 & 5 & 2 & 36 & 32 &  6 & 8 \\
+ 9 &  6 & 4 & 2 & 23 & 10 & 4 & 7 & 37 & 48 & 10 & 2 \\
+10 &  8 & 4 & 3 & 24 & 28 & 6 & 5 & 38 & 20 &  6 & 9 \\
+11 & 12 & 6 & 1 & 25 & 30 & 8 & 3 & 39 & 54 &  8 & 7 \\
+12 &  6 & 4 & 4 & 26 & 24 & 8 & 4 & 40 & 56 &  8 & 8 \\
+13 & 16 & 5 & 1 & 27 & 32 & 6 & 6 & 41 & 64 &  7 & 1 \\
+14 &  5 & 2 & 4 & 28 & 36 & 9 & 1 & 42 &  7 &  2 & 5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Extending this exact step-by-step evaluation through $n = 141$ records two
+further elementary facts used in the proof of Theorem~\ref{thm:two-pow}: first,
+$\max_{1 \le n \le 141} a(n) = 288 < 512 = 2^9$; second, the first occurrences
+of $2^e$ for $0 \le e \le 8$ lie at
+\begin{equation}\label{eq:g-init}
+  (g(0), g(1), g(2), g(3), g(4), g(5), g(6), g(7), g(8))
+  = (1, 3, 5, 10, 13, 27, 41, 69, 141),
+\end{equation}
+which are strictly increasing. In the formalization, every divisor count in
+this $141$-term segment is derived from prime-power multiplicativity without
+reflective boolean decision steps.
+
+\section{The sharp fourth-moment divisor inequality}\label{sec:fourth}
+
+Following Ramanujan's method of superior highly composite
+numbers~\cite{Ram15} (see also Alaoglu--Erd\H{o}s~\cite{AE44} and
+Nicolas--Robin~\cite{NR83}), maximizing the multiplicative ratio
+$d(n)^\alpha / n$ over all integers $n \ge 1$ for a fixed exponent $\alpha > 1$
+reduces to maximizing $(e + 1)^\alpha / q^e$ independently at each prime $q$,
+because $(e + 1)^\alpha \le 2^{\alpha e} \le q^e$ for all primes
+$q \ge 2^\alpha$. Choosing $\alpha = 4$ makes the active set of primes simply
+$\{2, 3, 5, 7, 11, 13\}$ and supplies both a sharp exponent for the dyadic
+cascade and a clean rational maximum.
+
+\begin{table}[htbp]
+\centering
+\caption{Exact prime-power maxima $\max_{e \ge 0} (e + 1)^4 / q^e =
+\nu_q / \delta_q$ for the six primes $q < 16$ (decimals rounded to six places).
+Their reduced product is $127401984 / 25025 = 2^{19} \cdot 3^5 /
+(5^2 \cdot 7 \cdot 11 \cdot 13) = 5090.988372$.}\label{tab:local-max}
+\small
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+Prime $q$ & Maximizer $e_q^*$ & Local maximum $\nu_q / \delta_q$ & Decimal value \\
+\midrule
+ 2 & 5 &  $81 / 2$  & $40.500000$ \\
+ 3 & 3 & $256 / 27$ &  $9.481481$ \\
+ 5 & 2 &  $81 / 25$ &  $3.240000$ \\
+ 7 & 1 &  $16 / 7$  &  $2.285714$ \\
+11 & 1 &  $16 / 11$ &  $1.454545$ \\
+13 & 1 &  $16 / 13$ &  $1.230769$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:fourth-moment}]
+For each prime $q$ and integer $e \ge 0$, define $(\nu_q, \delta_q)$ by
+Table~\ref{tab:local-max} for $q \in S = \{2, 3, 5, 7, 11, 13\}$ and
+$(\nu_q, \delta_q) = (1, 1)$ for $q \ge 17$. We claim that
+$\delta_q (e + 1)^4 \le \nu_q q^e$ for every prime $q$ and every $e \ge 0$:
+\begin{itemize}
+  \item For $q \ge 17$, induction gives $e + 1 \le 2^e$ for all $e \ge 0$,
+    whence $(e + 1)^4 \le 2^{4e} = 16^e \le q^e$.
+  \item For $q = 2$, direct inspection checks $2(e + 1)^4 \le 81 \cdot 2^e$ for
+    $0 \le e \le 12$ (with equality uniquely at $e = 5$, where
+    $2 \cdot 6^4 = 2592 = 81 \cdot 32$), and for $e = k + 12$ ($k \ge 0$) one
+    has $2(k + 13)^4 - (k + 14)^4 = k^4 + 48 k^3 + 852 k^2 + 6600 k + 18706
+    > 0$, so induction covers all $e \ge 12$.
+  \item For $q = 3$, direct inspection checks $27(e + 1)^4 \le 256 \cdot 3^e$
+    for $0 \le e \le 7$ (equality uniquely at $e = 3$, where
+    $27 \cdot 4^4 = 6912 = 256 \cdot 27$), and for $e = k + 7$ ($k \ge 0$) one
+    has $3(k + 8)^4 - (k + 9)^4 = 2 k^4 + 60 k^3 + 666 k^2 + 3228 k + 5727 > 0$.
+  \item For $q = 5$, direct inspection checks $25(e + 1)^4 \le 81 \cdot 5^e$
+    for $0 \le e \le 4$ (equality uniquely at $e = 2$, where
+    $25 \cdot 3^4 = 2025 = 81 \cdot 25$), and for $e = k + 4$ ($k \ge 0$) one
+    has $5(k + 5)^4 - (k + 6)^4 = 4 k^4 + 76 k^3 + 534 k^2 + 1636 k + 1829 > 0$.
+  \item For $q \in \{7, 11, 13\}$, we have $7 \le q \le 16$, so
+    $q(e + 1)^4 \le 16\,q^e$ holds at $e = 0$ (as $q \le 16$), with equality at
+    $e = 1$ ($16 q = 16 q$), at $e = 2$ (as $81 \le 112 \le 16 q$), and
+    inductively for $e = j + 2$ ($j \ge 0$) since
+    $7(j + 3)^4 - (j + 4)^4 = 6 j^4 + 68 j^3 + 282 j^2 + 500 j + 311 > 0$
+    implies $(j + 4)^4 \le 7(j + 3)^4 \le q(j + 3)^4$.
+\end{itemize}
+Now let $n \ge 1$ have prime factorization $n = \prod_{q \mid n} q^{v_q(n)}$.
+Multiplying the local inequalities over all prime divisors of $n$, and
+multiplying further by $1 \le \nu_q / \delta_q$ over all primes $q \in S$ not
+dividing $n$, gives
+\[
+  \Biggl(\prod_{q \in S} \delta_q\Biggr) d(n)^4
+  \le \Biggl(\prod_{q \in S} \nu_q\Biggr) n.
+\]
+Here $\prod_{q \in S} \delta_q = 1351350 = 54 \cdot 25025$ and
+$\prod_{q \in S} \nu_q = 6879707136 = 54 \cdot 127401984$. Dividing both sides
+by $54$ yields~\eqref{eq:fourth-moment}. At
+$n_* = 2^5 \cdot 3^3 \cdot 5^2 \cdot 7 \cdot 11 \cdot 13 = 21621600$, every
+prime $q \in S$ occurs with its maximizing exponent $e_q^*$ and no prime
+$q \ge 17$ divides $n_*$, so $d(n_*) = 6 \cdot 4 \cdot 3 \cdot 2^3 = 576$ and
+equality holds in~\eqref{eq:fourth-moment}. Finally,
+$127401984 < 127402275 = 5091 \cdot 25025$ gives $d(n)^4 \le 5091\,n$.
+\end{proof}
+
+\begin{corollary}[Divisor cap below $B(m)$]\label{cor:div-cap}
+Let $m \ge 0$ and let $B(m) = \lfloor (2^{4m} + 5090)/5091 \rfloor$ as
+in~\eqref{eq:Bm}. Every integer $1 \le n < B(m)$ satisfies $d(n) < 2^m$;
+equivalently, $d(n) \ge 2^m$ with $n \ge 1$ implies $n \ge B(m)$.
+\end{corollary}
+
+\begin{proof}
+If $n \ge 1$ and $d(n) \ge 2^m$, Theorem~\ref{thm:fourth-moment} gives
+$2^{4m} \le d(n)^4 \le 5091\,n$, and since $n$ is an integer this is equivalent
+to $n \ge \lceil 2^{4m}/5091 \rceil = B(m)$.
+\end{proof}
+
+\section{Dyadic exponent completion and the power-of-two cascade}\label{sec:cascade}
+
+\subsection{Elementary central-binomial prime-counting estimates}\label{subsec:cheb}
+
+To keep the entire argument self-contained and free of analytic prime-counting
+tables (such as those of Rosser--Schoenfeld~\cite{RS62}), we derive a clean
+lower bound on $\pi(x) = |\{1 \le q \le x : q \text{ prime}\}|$ from Legendre's
+prime-power factorization of the central binomial coefficient
+$\binom{2k}{k}$~\cite{HW08}.
+
+\begin{lemma}[Elementary Legendre--Chebyshev criterion]\label{lem:cheb}
+The following hold:
+\begin{enumerate}
+  \item For every integer $k \ge 1$, one has $4^k \le (2k)^{\pi(2k) + 1}$.
+  \item For every integer $x \ge 2$ and $t \ge 0$, writing
+    $k = \lfloor x/2 \rfloor$, if $(2k)^{t + 1} < 4^k$ then
+    $\pi(x) \ge t + 1$.
+  \item For all integers $k \ge m \ge 1$, one has $(k + 1)^m < 3\,k^m$.
+    Consequently, if $t + 1 \le k_0 \le k$ and $(2 k_0)^{t + 1} < 4^{k_0}$,
+    then $(2k)^{t + 1} < 4^k$.
+  \item For all integers $r, t \ge 0$ and $x \ge 2^{r + 1}$, if
+    $t + 1 \le 2^r$ and $(r + 1)(t + 1) < 2^{r + 1}$, then $\pi(x) \ge t + 1$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) The largest of the $2k + 1$ binomial coefficients $\binom{2k}{j}$ is
+$\binom{2k}{k}$, and the identity
+$(n + 1)\binom{2n + 2}{n + 1} = 2(2n + 1)\binom{2n}{n}$ implies by induction
+that $4^k \le 2k\binom{2k}{k}$ for every $k \ge 1$ (checking $k = 1, 2, 3$
+directly and using $4n \le 2(2n + 1)$ for $n \ge 3$). By Legendre's
+formula~\cite{HW08}, the $q$-adic valuation of $\binom{2k}{k}$ for any prime
+$q$ is
+\[
+  v_q\biggl(\binom{2k}{k}\biggr)
+  = \sum_{j = 1}^{\lfloor \log_q(2k) \rfloor}
+    \biggl(\left\lfloor \frac{2k}{q^j} \right\rfloor
+      - 2\left\lfloor \frac{k}{q^j} \right\rfloor\biggr)
+  \le \lfloor \log_q(2k) \rfloor,
+\]
+because each summand belongs to $\{0, 1\}$. Thus
+$q^{v_q(\binom{2k}{k})} \le 2k$, and every prime divisor of $\binom{2k}{k}$
+satisfies $q \le 2k$. Taking the product over all prime factors of
+$\binom{2k}{k}$ yields $\binom{2k}{k} \le (2k)^{\pi(2k)}$, and multiplying by
+$2k$ gives~(1).
+
+(2) Combining $(2k)^{t + 1} < 4^k$ with~(1) gives
+$(2k)^{t + 1} < (2k)^{\pi(2k) + 1}$. Since $2k \ge 2$, this forces
+$t + 1 \le \pi(2k) \le \pi(x)$.
+
+(3) For every $j \ge 1$, induction gives $j! \ge 2^{j - 1}$, so for
+$1 \le j \le m \le k$ one has
+$\binom{m}{j} 2^{j - 1} \le \binom{m}{j} j! \le m^j \le k^j$. Multiplying the
+binomial expansion of $(k + 1)^m$ by $2^m$ therefore yields
+\begin{align*}
+  2^m (k + 1)^m
+  &= 2^m k^m + \sum_{j = 1}^m 2 \cdot 2^{m - j} k^{m - j}
+     \biggl(\binom{m}{j} 2^{j - 1}\biggr) \\
+  &\le \Biggl(2^m + 2 \sum_{i = 0}^{m - 1} 2^i\Biggr) k^m
+   = (3 \cdot 2^m - 2) k^m < 2^m \cdot 3 k^m,
+\end{align*}
+and canceling $2^m$ proves $(k + 1)^m < 3\,k^m < 4\,k^m$. Inducting from $k_0$
+to $k$, each increment replaces $(2u)^{t + 1}$ by
+$(2(u + 1))^{t + 1} = 2^{t + 1}(u + 1)^{t + 1} < 4(2u)^{t + 1} < 4 \cdot 4^u
+= 4^{u + 1}$.
+
+(4) Set $k_0 = 2^r$. From $x \ge 2^{r + 1}$ we have
+$k = \lfloor x/2 \rfloor \ge 2^r = k_0 \ge t + 1$, and
+$(2 k_0)^{t + 1} = 2^{(r + 1)(t + 1)} < 2^{2^{r + 1}} = 4^{k_0}$. Applying~(3)
+and~(2) yields $\pi(x) \ge t + 1$.
+\end{proof}
+
+\subsection{The dyadic exponent-completion multiplier}\label{subsec:dyadic}
+
+For each integer $\alpha \ge 1$, define
+$e(\alpha) = \lceil \log_2(\alpha + 1) \rceil$, so that
+\begin{equation}\label{eq:e-alpha}
+  e(\alpha) \ge 1, \qquad
+  2^{e(\alpha) - 1} < \alpha + 1 \le 2^{e(\alpha)} \le 2\alpha.
+\end{equation}
+For any integer $D \ge 2$ with canonical prime factorization
+$D = \prod_{q \mid D} q^{\alpha_q}$ ($\alpha_q = v_q(D) \ge 1$), define its
+\emph{dyadic rank} $K_0(D)$ and \emph{dyadic completion multiplier} $t_0(D)$ by
+\begin{equation}\label{eq:K0-t0}
+  K_0(D) = \sum_{q \mid D} e(\alpha_q), \qquad
+  t_0(D) = \prod_{q \mid D} q^{2^{e(\alpha_q)} - 1 - \alpha_q}.
+\end{equation}
+By~\eqref{eq:e-alpha}, every exponent $b_q = 2^{e(\alpha_q)} - 1 - \alpha_q$
+satisfies $0 \le b_q \le \alpha_q - 1$, so $t_0(D)$ is a well-defined positive
+integer dividing $D$ and supported on a subset of the prime factors of $D$.
+
+\begin{lemma}[Properties of dyadic completion]\label{lem:dyadic}
+For every integer $D \ge 2$, write $P(D) = D\,t_0(D)$ and let $\omega(D)$ be
+the number of distinct prime factors of $D$. Then:
+\begin{enumerate}
+  \item $t_0(D) \ge 1$, $1 \le \omega(D) \le K_0(D)$, the set of prime factors
+    of $P(D)$ equals that of $D$, and $d(P(D)) = 2^{K_0(D)}$.
+  \item $2\,P(D) \le D^2$ for every $D \ge 2$.
+  \item If $K_0(D) = 1$, then $P(D) = D$ (indeed $D$ is prime and
+    $t_0(D) = 1$).
+  \item If $K_0(D) = 2$, then $P(D)^2 \le D^3$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Directly from~\eqref{eq:K0-t0},
+$P(D) = \prod_{q \mid D} q^{2^{e(\alpha_q)} - 1}$, where each exponent
+satisfies $2^{e(\alpha_q)} - 1 \ge 1$, so $P(D)$ has the exact same prime
+support as $D$, $\omega(D) = \sum_{q \mid D} 1 \le \sum_{q \mid D} e(\alpha_q)
+= K_0(D)$, and $d(P(D)) = \prod_{q \mid D} 2^{e(\alpha_q)} = 2^{K_0(D)}$.
+
+(2) Choose any prime factor $q_0 \mid D$. Since $q_0 \ge 2$ and
+$b_{q_0} \le \alpha_{q_0} - 1$, we have
+$2 q_0^{b_{q_0}} \le q_0 \cdot q_0^{\alpha_{q_0} - 1} = q_0^{\alpha_{q_0}}$,
+while $q^{b_q} \le q^{\alpha_q}$ for all remaining primes $q \mid D$.
+Multiplying yields $2\,t_0(D) \le D$, hence $2\,P(D) = D(2\,t_0(D)) \le D^2$.
+
+(3) If $K_0(D) = 1$, then $\omega(D) = 1$ and the unique prime $q \mid D$ has
+$e(\alpha_q) = 1$, so $\alpha_q + 1 \le 2$, forcing $\alpha_q = 1$,
+$t_0(D) = 1$, and $P(D) = D$.
+
+(4) If $K_0(D) = 2$, either $\omega(D) = 1$ with $e(\alpha_q) = 2$, so
+$\alpha_q \in \{2, 3\}$, $D = q^{\alpha_q}$, $P(D) = q^3$, and
+$P(D)^2 = q^6 \le q^{3\alpha_q} = D^3$; or $\omega(D) = 2$ with
+$e(\alpha_q) = 1$ for both primes $q \mid D$, so $\alpha_q = 1$, $t_0(D) = 1$,
+$P(D) = D$, and $P(D)^2 = D^2 \le D^3$.
+\end{proof}
+
+\begin{lemma}[Dyadic prime-pump obstruction]\label{lem:pump}
+Let $D \ge 2$, $u \ge 0$, $m \ge 2$, and $M \ge 1$ satisfy $D\,c_D(u) \ge M$,
+$P(D) = D\,t_0(D) \le M - 1$, and $K_0(D) \le m - 1$. Suppose that
+$a(k) \ne 2^{m - 1}$ for every $1 \le k \le u + 1$. Then $K_0(D) \le m - 2$ and
+\begin{equation}\label{eq:pump}
+  \pi\biggl(\left\lfloor \frac{M - 1}{P(D)} \right\rfloor\biggr)
+  < 2^{m - 2 - K_0(D)} + K_0(D).
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+First suppose $K_0(D) = m - 1$. Since
+$D\,t_0(D) = P(D) \le M - 1 < D\,c_D(u)$, we have $1 \le t_0(D) < c_D(u)$. By
+Lemma~\ref{lem:ivp}(1), there exists $1 \le k \le u$ with $d_k = D$,
+$c_D(k) = t_0(D)$, and $a(k + 1) = D\,t_0(D) = P(D)$. Because
+$c_D(k) = t_0(D) < c_D(u)$, we must have $k < u$, so $2 \le k + 1 \le u$ and
+$d_{k + 1} = d(P(D)) = 2^{m - 1}$ by Lemma~\ref{lem:dyadic}(1). Hence
+$c_{2^{m - 1}}(u) \ge 1 = 2^0$, contradicting Lemma~\ref{lem:ivp}(3) with
+$q = 2$ and $s = m - 1$.
+
+Therefore $1 \le K_0(D) \le m - 2$. Put $K_0 = K_0(D)$, $P = P(D)$,
+$X = \lfloor (M - 1)/P \rfloor$, and let $W$ be the set of primes $w \le X$ not
+dividing $D$. For each $w \in W$, we have $P w \le M - 1 < D\,c_D(u)$, so
+$1 \le t_0(D)\,w < c_D(u)$. By Lemma~\ref{lem:ivp}(1), there exists
+$1 \le k_w < u$ (again $k_w \ne u$ since $c_D(k_w) < c_D(u)$) such that
+$a(k_w + 1) = D\,t_0(D)\,w = P w$. Since $w \nmid D$,
+Lemma~\ref{lem:dyadic}(1) implies $\gcd(P, w) = 1$, so multiplicativity of $d$
+gives
+\[
+  d_{k_w + 1} = d(P w) = d(P)\,d(w) = 2^{K_0} \cdot 2 = 2^{K_0 + 1}.
+\]
+Thus $j_w = k_w + 1$ lies in $S = \{1 \le j \le u : d_j = 2^{K_0 + 1}\}$, and
+$w = a(j_w)/P$ is uniquely recovered from $j_w$. Hence
+$|W| \le |S| = c_{2^{K_0 + 1}}(u) < 2^{m - 2 - K_0}$, where the strict
+inequality is Lemma~\ref{lem:ivp}(3) with $q = 2$ and
+$s = K_0 + 1 \le m - 1$. Finally,
+$\pi(X) \le |W| + \omega(D) \le |W| + K_0 < 2^{m - 2 - K_0} + K_0$.
+\end{proof}
+
+\subsection{Proof of the power-of-two cascade}\label{subsec:cascade-proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:cascade}]
+Let $m \ge 10$ and $n \ge 1$ with $a(n) \ge B(m)$. Note first that
+$5091(2^{m - 1} + 1) \le 5091 \cdot 2^m < 2^{m + 13} \le 2^{4m}$, so
+$B(m) > 2^{m - 1} \ge 512$. Let $n_0 = \min\{j \ge 1 : a(j) \ge B(m)\}$; then
+$4 \le n_0 \le n$ (since $a(1) = a(2) = 1$ and $a(3) = 2$). Set
+$u = n_0 - 1 \ge 3$ and $D = d_u$. By Lemma~\ref{lem:pos} we have $D \ge 2$; by
+minimality of $n_0$ we have $1 \le a(u) < B(m)$, so
+Corollary~\ref{cor:div-cap} implies $D < 2^m$; and by~\eqref{eq:def-mult} we
+have $D\,c_D(u) = a(n_0) \ge B(m)$.
+
+Suppose for contradiction that $a(k) \ne 2^{m - 1}$ for every $1 \le k < n$.
+Because $a(n_0) \ge B(m) > 2^{m - 1}$ and $n_0 \le n$, we also have
+$a(k) \ne 2^{m - 1}$ for every $1 \le k \le u + 1 = n_0$. Write
+$P = D\,t_0(D)$ and $K_0 = K_0(D)$. By Lemma~\ref{lem:dyadic}(2) and
+$D < 2^m$, we obtain $2 P \le D^2 < 2^{2m}$, so
+\begin{equation}\label{eq:P-bound}
+  P \le 2^{2m - 1} - 1.
+\end{equation}
+Since $5091 \cdot 2^{2m - 1} < 2^{13} \cdot 2^{2m - 1} = 2^{2m + 12} \le
+2^{4m}$ for all $m \ge 10$, we have $P \le B(m) - 1 < B(m)$.
+Corollary~\ref{cor:div-cap} and Lemma~\ref{lem:dyadic}(1) then give
+$2^{K_0} = d(P) < 2^m$, so $1 \le K_0 \le m - 1$. Applying Lemma~\ref{lem:pump}
+with $M = B(m)$ yields $1 \le K_0 \le m - 2$ and
+$\pi(X) < 2^{m - 2 - K_0} + K_0 = t + 1$, where
+$X = \lfloor (B(m) - 1)/P \rfloor$ and $t = 2^{m - 2 - K_0} + K_0 - 1$. We
+contradict this by showing $\pi(X) \ge t + 1$ in all cases:
+\begin{itemize}
+  \item \emph{The single boundary pair $(m, K_0) = (10, 3)$:} Here
+    $B(10) - 1 = 215971641$, $P \le 2^{19} - 1 = 524287$
+    by~\eqref{eq:P-bound}, $X \ge \lfloor 215971641 / 524287 \rfloor = 411$,
+    $k = \lfloor X/2 \rfloor \ge 205$, and $t + 1 = 2^5 + 3 = 35 \le 205$. At
+    $k_0 = 205$ one has
+    $(2 k_0)^{35} = 410^{35} < (2^9)^{35} = 2^{315} < 2^{410} = 4^{205}$, so
+    Lemma~\ref{lem:cheb}(2)--(3) gives $\pi(X) \ge 35$.
+  \item \emph{Case $K_0 = 1$ ($m \ge 10$):} By Lemma~\ref{lem:dyadic}(3),
+    $P = D \le 2^m - 1$. Set $r = 3m - 14$. Then
+    $5091(2^{r + 1} P + 1) \le 5091 \cdot 2^{4m - 13} \le 2^{13} \cdot
+    2^{4m - 13} = 2^{4m}$, so $2^{r + 1} P \le B(m) - 1$ and hence
+    $X \ge 2^{r + 1}$. Moreover
+    $t + 1 = 2^{m - 3} + 1 < 2^{m - 2} \le 2^r$ and
+    $r + 1 = 3m - 13 < 2^{2m - 11}$ (for $m = 10$, $17 < 512$, and each
+    increment adds $3$ while multiplying the right-hand side by $4$), so
+    $(r + 1)(t + 1) < 2^{2m - 11} \cdot 2^{m - 2} = 2^{r + 1}$, giving
+    $\pi(X) \ge t + 1$ by Lemma~\ref{lem:cheb}(4).
+  \item \emph{Case $K_0 = 2$ ($m \ge 10$):} By Lemma~\ref{lem:dyadic}(4),
+    $P^2 \le D^3 < 2^{3m} \le 2^{2\lfloor (3m + 1)/2 \rfloor}$, so
+    $P \le 2^{\lfloor (3m + 1)/2 \rfloor} - 1$. Set
+    $r = \lfloor 5m/2 \rfloor - 14$. Since
+    $(r + 1) + \lfloor (3m + 1)/2 \rfloor \le 4m - 13$, we again have
+    $5091(2^{r + 1} P + 1) \le 2^{4m}$ and $X \ge 2^{r + 1}$. Furthermore
+    $t + 1 = 2^{m - 4} + 2 < 2^{m - 3} \le 2^r$ and
+    $r + 1 < 2^{r + 1 - (m - 3)}$ (putting $c = m - 10 \ge 0$, one has
+    $r + 1 - (m - 3) \ge c + 5$ and $r + 1 < 3c + 13 < 2^{c + 5}$), so
+    $(r + 1)(t + 1) < 2^{r + 1}$, yielding $\pi(X) \ge t + 1$.
+  \item \emph{Case $3 \le K_0 \le m - 2$ with $(m, K_0) \ne (10, 3)$:} Set
+    $r = 2m - 13$. Using~\eqref{eq:P-bound},
+    $5091(2^{r + 1} P + 1) \le 5091 \cdot 2^{4m - 13} \le 2^{4m}$, giving
+    $X \ge 2^{r + 1}$. For $m = 10$ (so $4 \le K_0 \le 8$), $r = 7$ and
+    $t + 1 \le 20$, so $t + 1 \le 128$ and $8(t + 1) \le 160 < 256 = 2^8$. For
+    $m = 11$ ($3 \le K_0 \le 9$), $r = 9$ and $t + 1 \le 67$, so
+    $t + 1 \le 512$ and $10(t + 1) \le 670 < 1024 = 2^{10}$. For $m \ge 12$,
+    one has $K_0 \le m - 2 < 2^{m - 5}$ and
+    $2^{m - 2 - K_0} \le 2^{m - 5}$, so $t + 1 \le 2^{m - 4} \le 2^r$, while
+    $r + 1 = 2m - 12 < 2^{m - 8}$ (at $m = 12$, $12 < 16$, and each increment
+    adds $2$ while doubling the right-hand side); multiplying yields
+    $(r + 1)(t + 1) < 2^{m - 8} \cdot 2^{m - 4} = 2^{2m - 12} = 2^{r + 1}$,
+    and Lemma~\ref{lem:cheb}(4) completes the contradiction.\qedhere
+\end{itemize}
+\end{proof}
+
+Table~\ref{tab:margins} illustrates the rapid growth of the logarithmic margin
+in the dominant regime $K_0 = 3$ across the first six values of $m \ge 10$
+entering Theorem~\ref{thm:primes}.
+
+\begin{table}[htbp]
+\centering
+\caption{Worst-case $K_0 = 3$ parameters
+$X_{\min} = \lfloor (B(m) - 1)/(2^{2m - 1} - 1) \rfloor$ and positive bit
+margins $\log_2(4^k) - \log_2((2k)^{t + 1})$ (rounded to two decimal places) in
+Theorem~\ref{thm:cascade} for $m \in \{10, 11, 13, 17, 19, 23\}$.}\label{tab:margins}
+\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+$m$ & $B(m)$ & $X_{\min}$ ($K_0 = 3$) & $k = \lfloor X_{\min}/2 \rfloor$ & $t + 1$ & $2k - (t + 1)\log_2(2k)$ \\
+\midrule
+10 & $215971642$ & $411$ & $205$ & $35$ & $106.22$ \\
+11 & $3455546267$ & $1647$ & $823$ & $67$ & $930.12$ \\
+13 & $884619844308$ & $26363$ & $13181$ & $259$ & $22558.28$ \\
+17 & $57974446116549367$ & $6749113$ & $3374556$ & $4099$ & $6656120.99$ \\
+19 & $14841458205836637875$ & $107985820$ & $53992910$ & $16387$ & $107548512.15$ \\
+23 & $972649804977709899743960$ & $27644370134$ & $13822185067$ & $262147$ & $27635277233.26$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Natural ordering of primes, two-sided bounds, and powers of two}\label{sec:primes}
+
+We first note that $(a(n))_{n \ge 1}$ is unbounded, which ensures that every
+cascade threshold $B(m)$ is eventually attained.
+
+\begin{lemma}[Unboundedness and occurrence of all powers of two]\label{lem:unbounded}
+For every integer $M \ge 1$, there exists $n \ge 1$ such that $a(n) \ge M$.
+Consequently, for every integer $e \ge 0$, there exists $k \ge 1$ such that
+$a(k) = 2^e$.
+\end{lemma}
+
+\begin{proof}
+Suppose instead that $a(n) \le M$ for all $n \ge 1$ (so $M \ge a(1) = 1$). Then
+every $k \ge 1$ has $1 \le d_k \le a(k) \le M$. Putting $N = M^2 + 1$, if some
+$D \in \{1, \ldots, M\}$ satisfied $c_D(N) \ge M + 1$, Lemma~\ref{lem:ivp}(1)
+would produce $k \ge 1$ with $a(k + 1) = D(M + 1) \ge M + 1$, a contradiction.
+Hence $M^2 + 1 = N = \sum_{D = 1}^M c_D(N) \le M \cdot M = M^2$, impossible.
+Now for $0 \le e \le 8$, the occurrence of $2^e$ is already given
+by~\eqref{eq:g-init}; for $e \ge 9$, choosing $n \ge 1$ with
+$a(n) \ge B(e + 1)$ and applying Theorem~\ref{thm:cascade} with
+$m = e + 1 \ge 10$ gives $1 \le k < n$ with $a(k) = 2^e$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:primes}]
+(1) Suppose for contradiction that there exist $4 \le i < j$ with $p_2 = a(i)$
+and $p_1 = a(j)$ both prime and $p_2 \le p_1$ false. By
+Lemma~\ref{lem:prime-char}(2), $p_1 \ne p_2$, so $p_1 < p_2$.
+
+If $p_1 < 11$, then $p_1 \in \{2, 3, 5, 7\}$. From Table~\ref{tab:prefix} we
+have $a(4) = 2$, $a(6) = 3$, $a(14) = 5$, and $a(42) = 7$, so
+Lemma~\ref{lem:prime-char}(2) forces $j \in \{4, 6, 14, 42\}$. Then
+$4 \le i < j \le 42$, and by Table~\ref{tab:prefix} the only prime indices in
+$\{4, \ldots, 42\}$ are $4, 6, 14, 42$ with strictly increasing values
+$2 < 3 < 5 < 7$, contradicting $a(j) < a(i)$.
+
+Assume now that $p_1 \ge 11$, so $p_2 > p_1 \ge 11$ and $i \ge 6$ (since
+$a(4) = 2$ and $a(5) = 4$). Writing $j = v + 1$ with $v \ge 4$,
+Lemma~\ref{lem:prime-char}(1) gives $d_v = p_1$ and $c_{p_1}(v) = 1$. Since
+$i - 1 < v$, step uniqueness (Lemma~\ref{lem:ivp}(2)) forces
+$c_{p_1}(i - 1) = 0$. Therefore, for every prime $q$ and every
+$1 \le k \le i - 1$, one has $a(k) \ne q^{p_1 - 1}$ (otherwise
+$d_k = d(q^{p_1 - 1}) = p_1$ would give $c_{p_1}(i - 1) \ge 1$). On the other
+hand, applying Lemma~\ref{lem:prime-char}(1) and~(3) to $a(i) = p_2$ gives
+$d(a(i - 1)) = p_2$ and hence $a(i - 1) = q^{p_2 - 1}$ for some prime $q$.
+Since $i - 2 \ge 4$, Lemma~\ref{lem:pos} gives $d_{i - 2} \ge 2$, and applying
+Lemma~\ref{lem:prime-char}(4) to
+$d_{i - 2}\,c_{d_{i - 2}}(i - 2) = a(i - 1) = q^{p_2 - 1}$ yields an integer
+$1 \le r \le p_2 - 1$ such that
+\begin{equation}\label{eq:qr-split}
+  d_{i - 2} = q^r \qquad \text{and} \qquad c_{q^r}(i - 2) = q^{p_2 - 1 - r}.
+\end{equation}
+We split into two cases according to the size of $r$:
+\begin{itemize}
+  \item \emph{If $r \le p_1 - 1$:} Applying Lemma~\ref{lem:ivp}(3) with
+    $m = p_1$, $s = r$, and $u = i - 2$ gives
+    $c_{q^r}(i - 2) < q^{p_1 - 1 - r} \le q^{p_2 - 1 - r}$,
+    contradicting~\eqref{eq:qr-split}.
+  \item \emph{If $r \ge p_1$:} Then $d(a(i - 2)) = q^r \ge 2^r \ge 2^{p_1}$, so
+    Corollary~\ref{cor:div-cap} yields $a(i - 2) \ge B(p_1)$. Because
+    $p_1 \ge 11 \ge 10$, Theorem~\ref{thm:cascade} furnishes an index
+    $1 \le k < i - 2$ with $a(k) = 2^{p_1 - 1}$, contradicting the avoidance
+    property for $q = 2$ since $k \le i - 3 < i - 1$.
+\end{itemize}
+
+(2) For $p = 2$, $a(4) = 2$. For any odd prime $p \ge 3$,
+Lemma~\ref{lem:unbounded} gives $k \ge 1$ with $a(k) = 2^{p - 1}$, so $d_k = p$
+and $c_p(k) \ge 1$; Lemma~\ref{lem:ivp}(1) with $t = 1$ yields $u \ge 1$ with
+$d_u = p$ and $a(u + 1) = p$, and $u \ge 3$ by Lemma~\ref{lem:pos}, so
+$i = u + 1 \ge 4$. Uniqueness of $i(p)$ follows from
+Lemma~\ref{lem:prime-char}(2), and strict monotonicity of $p \mapsto i(p)$
+follows from part~(1): if $p < p'$ were primes with $i(p') \le i(p)$, then
+$i(p') < i(p)$ (as $a(i(p')) \ne a(i(p))$) and part~(1) would give $p' < p$.
+
+(3) By part~(2), the map $p \mapsto i(p)$ is a strictly increasing bijection
+from the infinite set of primes onto
+$\mathcal{I} = \{i \ge 4 : a(i) \text{ is prime}\}$. Thus the $k$-th element
+$i_k$ of $\mathcal{I}$ equals $i(p_k)$, whence $a(i_k) = a(i(p_k)) = p_k$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:flanking}]
+Let $p \ge 3$ be an odd prime, so $i = i(p) \ge 6$ (as $a(4) = 2$ and
+$a(5) = 4$).
+
+(1) By Lemma~\ref{lem:prime-char}(1) and~(3), $d(a(i - 1)) = p$ and
+$a(i - 1) = q^{p - 1}$ for some prime $q$; since $p - 1 \ge 2$, $q^{p - 1}$ is
+composite. Next, $d_i = d(p) = 2$, so $a(i + 1) = 2\,c_2(i)$. An index
+$1 \le j \le i$ has $d_j = 2$ if and only if $a(j)$ is prime; by
+Lemma~\ref{lem:prime-char}(2) and Theorem~\ref{thm:primes}, those indices are
+precisely $j = 3$ together with $i(q')$ for all primes $q' \le p$, giving
+$c_2(i) = \pi(p) + 1 \ge 3$ and $a(i + 1) = 2(\pi(p) + 1) \ge 6$, which is even
+and composite.
+
+(2) Write $p - 1 = 2s$ with $s \ge 1$, so $(p - 3)/2 = s - 1$ and
+$a(i - 1) = q^{2s} \ge 2^{2s} \ge 4$. Let
+$n_0 = \min\{j \ge 1 : a(j) \ge 2^{2s}\}$; then $2 \le n_0 \le i - 1$ and
+$1 \le a(n_0 - 1) < (2^s)^2$. Pairing each divisor $u \ge 2^s$ of
+$a(n_0 - 1)$ with its complementary divisor
+$a(n_0 - 1)/u \in \{1, \ldots, 2^s - 1\}$ yields
+$d_{n_0 - 1} \le 2(2^s - 1) < 2^{s + 1}$. Since
+$d_{n_0 - 1}\,c_{d_{n_0 - 1}}(n_0 - 1) = a(n_0) \ge 2^{2s} = 2^{s + 1} \cdot
+2^{s - 1}$, we deduce $c_{d_{n_0 - 1}}(n_0 - 1) > 2^{s - 1}$, so
+$i > n_0 > n_0 - 1 \ge c_{d_{n_0 - 1}}(n_0 - 1) > 2^{s - 1} = 2^{(p - 3)/2}$.
+
+Now assume $p \ge 11$, set $N = i - 2 \ge 4$, and put $M = B(p) - 1$. For every
+$1 \le k \le N + 1 = i - 1$, we must have $a(k) \le M$: otherwise
+Theorem~\ref{thm:cascade} yields $1 \le j < k \le i - 1$ with
+$a(j) = 2^{p - 1}$ and $d_j = p$, producing an occurrence of $p$ at an index
+$\le j + 1 \le i - 1$ and contradicting the uniqueness of $i(p)$. Consequently,
+by Corollary~\ref{cor:div-cap}, every $1 \le k \le N$ has
+$1 \le d_k \le 2^p - 1$, and for each $1 \le D \le 2^p - 1$ we have
+$c_D(N) \le \lfloor M/D \rfloor$ (otherwise Lemma~\ref{lem:ivp}(1) produces
+$1 \le k \le N$ with $a(k + 1) = D(\lfloor M/D \rfloor + 1) > M$ and
+$k + 1 \le N + 1$). Grouping denominators into the $p$ dyadic blocks
+$[2^u, 2^{u + 1} - 1]$ ($0 \le u \le p - 1$), on each of which
+$\sum_{D = 2^u}^{2^{u + 1} - 1} \lfloor M/D \rfloor \le 2^u \lfloor M/2^u
+\rfloor \le M$, gives
+\begin{equation}\label{eq:dyadic-sum}
+  N = \sum_{D = 1}^{2^p - 1} c_D(N)
+    \le \sum_{D = 1}^{2^p - 1} \left\lfloor \frac{M}{D} \right\rfloor
+    \le p M.
+\end{equation}
+Since $M + 1 = B(p) = \lfloor (2^{4p} + 5090)/5091 \rfloor \le 2^{4p - 12}$ (as
+$5091 > 4096 = 2^{12}$ and $2^{4p - 12} \ge 2^{32}$), we conclude
+$i = N + 2 \le p M + p = p(M + 1) \le p \cdot 2^{4p - 12}$.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{All nine prime occurrences in OEIS A343327 for $1 \le i \le 100000$,
+illustrating Theorems~\ref{thm:primes}, \ref{thm:flanking}, and~\ref{thm:pred},
+including $a(i(p) - 1) = 2^{p - 1}$ and the exact successor identity
+$a(i(p) + 1) = 2(\pi(p) + 1)$ for every prime $p \ge 2$.}\label{tab:primes}
+\small
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Index $i$ & Prime $a(i) = p$ & Predecessor $a(i - 1)$ & Step $d_{i - 2} \cdot c_{d_{i - 2}}(i - 2)$ & Successor $a(i + 1)$ & $2^{(p - 3)/2}$ \\
+\midrule
+    3 &  2 & $1$              & $1 \cdot 1$     &  2 & --    \\
+    4 &  2 & $2 = 2^1$        & $1 \cdot 2$     &  4 & --    \\
+    6 &  3 & $4 = 2^2$        & $2 \cdot 2$     &  6 & $1$   \\
+   14 &  5 & $16 = 2^4$       & $4 \cdot 4$     &  8 & $2$   \\
+   42 &  7 & $64 = 2^6$       & $8 \cdot 8$     & 10 & $4$   \\
+  507 & 11 & $1024 = 2^{10}$  & $16 \cdot 64$   & 12 & $16$  \\
+ 1939 & 13 & $4096 = 2^{12}$  & $16 \cdot 256$  & 14 & $32$  \\
+22454 & 17 & $65536 = 2^{16}$ & $32 \cdot 2048$ & 16 & $128$ \\
+90322 & 19 & $262144 = 2^{18}$ & $32 \cdot 8192$ & 18 & $256$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{proof}[Proof of Theorem~\ref{thm:two-pow}]
+By Lemma~\ref{lem:unbounded}, $g(e) = \min\{n \ge 1 : a(n) = 2^e\}$ is well
+defined for every $e \ge 0$, with $g(e) \ge 1$, $a(g(e)) = 2^e$, and
+$a(k) \ne 2^e$ for $1 \le k < g(e)$. Let $0 \le e_1 < e_2$. If $e_1 \le 8$ and
+$e_2 \le 8$, then $g(e_1) < g(e_2)$ holds directly by~\eqref{eq:g-init}. If
+$e_1 \le 8 < e_2$, then $g(e_1) \le 141$ by~\eqref{eq:g-init}, whereas
+$a(g(e_2)) = 2^{e_2} \ge 512 > 288 = \max_{1 \le k \le 141} a(k)$ forces
+$g(e_2) > 141 \ge g(e_1)$.
+
+Assume finally that $9 \le e_1 < e_2$, put $j = g(e_2) \ge 4$ (as
+$2^{e_2} \ge 1024$), and suppose for contradiction that $j \le g(e_1)$, so
+$a(k) \ne 2^{e_1}$ for all $1 \le k \le j$ (at $k = j$ because
+$a(j) = 2^{e_2} > 2^{e_1}$). Writing
+$d_{j - 1}\,c_{d_{j - 1}}(j - 1) = a(j) = 2^{e_2}$ and applying
+Lemma~\ref{lem:prime-char}(4) with $q = 2$ gives $1 \le r \le e_2$ such that
+$d_{j - 1} = 2^r$ and $c_{2^r}(j - 1) = 2^{e_2 - r}$. If $r \le e_1$,
+Lemma~\ref{lem:ivp}(3) with $q = 2$, $m = e_1 + 1$, $s = r$, and $u = j - 1$
+gives $c_{2^r}(j - 1) < 2^{e_1 - r} < 2^{e_2 - r}$, impossible. If
+$r \ge e_1 + 1$, then $d(a(j - 1)) = 2^r \ge 2^{e_1 + 1}$, so
+Corollary~\ref{cor:div-cap} gives $a(j - 1) \ge B(e_1 + 1)$, and
+Theorem~\ref{thm:cascade} (applicable since $e_1 + 1 \ge 10$) yields
+$1 \le k < j - 1$ with $a(k) = 2^{e_1}$, again a contradiction.
+\end{proof}
+
+\begin{table}[htbp]
+\centering
+\caption{Left and center: strictly increasing first-occurrence indices $g(e)$
+of $2^e$ for $1 \le e \le 18$ (with $g(0) = 1$) and their generative products
+$d_{g(e) - 1} \cdot c_{d_{g(e) - 1}}(g(e) - 1)$. Right: earliest index
+$n \le 100000$ achieving $d_n = 2^s$ for $1 \le s \le 7$; for every
+$1 \le s \le 7$, the value $a(n)$ equals the $s$-th Fermi--Dirac primorial of
+OEIS A037992~\cite{Low99}.}\label{tab:twopow}
+\small
+\begin{tabular}{@{}rrr@{\hspace{1.2em}}rrr@{\hspace{1.2em}}rrr@{}}
+\toprule
+$e$ & $g(e)$ & $d_{g(e) - 1} \cdot c$ & $e$ & $g(e)$ & $d_{g(e) - 1} \cdot c$ & $s$ & First $n$ ($d_n = 2^s$) & $a(n)$ \\
+\midrule
+1 &   3 & $1 \cdot 2$   & 10 &   506 & $16 \cdot 64$   & 1 &     3 & $2$     \\
+2 &   5 & $2 \cdot 2$   & 11 &   954 & $16 \cdot 128$  & 2 &     7 & $6$     \\
+3 &  10 & $4 \cdot 2$   & 12 &  1938 & $16 \cdot 256$  & 3 &    19 & $24$    \\
+4 &  13 & $4 \cdot 4$   & 13 &  3723 & $32 \cdot 256$  & 4 &    61 & $120$   \\
+5 &  27 & $8 \cdot 4$   & 14 &  6445 & $32 \cdot 512$  & 5 &   315 & $840$   \\
+6 &  41 & $8 \cdot 8$   & 15 & 11857 & $32 \cdot 1024$ & 6 &  1980 & $7560$  \\
+7 &  69 & $8 \cdot 16$  & 16 & 22453 & $32 \cdot 2048$ & 7 & 22444 & $83160$ \\
+8 & 141 & $8 \cdot 32$  & 17 & 44766 & $32 \cdot 4096$ & -- & --   & --      \\
+9 & 301 & $16 \cdot 32$ & 18 & 90321 & $32 \cdot 8192$ & -- & --   & --      \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Global divisor-count fibers, surjectivity, and exact multiplicities}\label{sec:fibers}
+
+Observe first that whenever a fiber $F_D = \{n \ge 1 : d_n = D\}$ is infinite,
+every positive multiple $D t$ ($t \ge 1$) appears as $a(k + 1)$ for some
+$k \in F_D$: choosing a $t$-element subset $S \subseteq F_D$ and setting
+$N = \max S$ yields $c_D(N) \ge t$, whereupon Lemma~\ref{lem:ivp}(1) gives
+$1 \le k \le N$ with $d_k = D$ and $a(k + 1) = D t$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:fibers}]
+(1) The equality $F_1 = \{1, 2\}$ was proved in Lemma~\ref{lem:pos}. For
+$D = 2$, Theorem~\ref{thm:primes}(2) assigns to each prime $p$ a distinct index
+$i(p) \ge 4$ with $a(i(p)) = p$ and therefore $d_{i(p)} = 2$, so Euclid's
+infinitude of primes~\cite{HW08} implies that $F_2$ is infinite.
+
+Next, let $q \ge 3$ be any odd prime. For every odd prime $w \ge 3$, applying
+the observation above to the infinite fiber $F_2$ with
+$t = 2^{q - 2} w^{q - 1} \ge 1$ yields an index $n_w \ge 1$ such that
+$a(n_w) = 2^{q - 1} w^{q - 1}$. Because $\gcd(2, w) = 1$, multiplicativity
+gives
+\begin{equation}\label{eq:q2-fiber}
+  d(a(n_w)) = d(2^{q - 1})\,d(w^{q - 1}) = q \cdot q = q^2,
+\end{equation}
+so $n_w \in F_{q^2}$. Moreover, if $n_{w_1} = n_{w_2}$ then
+$w_1^{q - 1} = w_2^{q - 1}$ and hence $w_1 = w_2$ by primality (as
+$q - 1 \ge 2$). Varying $w$ over all odd primes proves that $F_{q^2}$ is
+infinite for every odd prime $q$.
+
+Now fix any integer $D \ge 3$. For every odd prime $q \ge 3$, applying the
+multiple observation to the infinite fiber $F_{q^2}$ with $t = q^{D - 3} \ge 1$
+produces an index $m_q \ge 1$ such that $a(m_q) = q^2 \cdot q^{D - 3} =
+q^{D - 1}$, whence $d(a(m_q)) = D$ and $m_q \in F_D$. Again
+$q_1^{D - 1} = q_2^{D - 1}$ with $D - 1 \ge 2$ implies $q_1 = q_2$, so varying
+$q$ over all odd primes shows that $F_D$ is infinite.
+
+(2) We have $a(1) = 1$, and for every $m \ge 2$, part~(1) shows that $F_m$ is
+infinite, so taking $t = 1$ gives $n \ge 1$ with $a(n) = m \cdot 1 = m$.
+
+(3) For $m = 1$, Lemma~\ref{lem:pos} gives $\{n \ge 1 : a(n) = 1\} = \{1, 2\}$,
+of cardinality $2$. For $m = 2$, Lemma~\ref{lem:prime-char}(2) gives
+$\{n \ge 1 : a(n) = 2\} = \{3, 4\}$, also of cardinality $2$. Now let $m \ge 3$
+and put $\mathcal{D}(m) = \{D \ge 2 : D \mid m\}$, so
+$|\mathcal{D}(m)| = d(m) - 1$. For each $D \in \mathcal{D}(m)$, part~(1)
+supplies an index $k \ge 1$ with $d_k = D$ and $a(k + 1) = D(m/D) = m$; we have
+$k \ge 3$ by Lemma~\ref{lem:pos}, so $n = k + 1 \ge 4$ belongs to
+$\mathcal{O}(m) = \{n \ge 1 : a(n) = m\}$ and satisfies $d_{n - 1} = D$.
+Conversely, any $n \in \mathcal{O}(m)$ has $n \ge 4$ (as $a(1) = a(2) = 1$ and
+$a(3) = 2$), so $D = d_{n - 1} \ge 2$ divides $a(n) = m$
+by~\eqref{eq:def-mult}, placing $D \in \mathcal{D}(m)$; and if
+$n, n' \in \mathcal{O}(m)$ share the same value $d_{n - 1} = d_{n' - 1} = D$,
+then $c_D(n - 1) = m/D = c_D(n' - 1)$, whence $n - 1 = n' - 1$ by
+Lemma~\ref{lem:ivp}(2). Therefore $n \mapsto d_{n - 1}$ is a bijection from
+$\mathcal{O}(m)$ onto $\mathcal{D}(m)$, giving
+$\mu(m) = |\mathcal{D}(m)| = d(m) - 1$.
+\end{proof}
+
+For example, when $m = 12$ ($d(12) = 6$,
+$\mathcal{D}(12) = \{2, 3, 4, 6, 12\}$), the $\mu(12) = 5$ occurrences lie at
+$n \in \{11, 17, 31, 47, 508\}$, arising respectively from $d_{10} = 4$ with
+$c_4(10) = 3$, $d_{16} = 6$ with $c_6(16) = 2$, $d_{30} = 3$ with
+$c_3(30) = 4$, $d_{46} = 12$ with $c_{12}(46) = 1$, and $d_{507} = 2$ with
+$c_2(507) = 6$.
+
+\section{Predecessors of odd prime occurrences}\label{sec:pred}
+
+We need three short auxiliary estimates before proving Theorem~\ref{thm:pred}.
+
+\begin{lemma}[Base conversions and $3$-adic divisor lower bound]\label{lem:base-conv}
+The following inequalities hold:
+\begin{enumerate}
+  \item $2^{\lfloor 23 a / 10 \rfloor - 1} \le 5^a$ and
+    $2^{\lfloor 11 a / 7 \rfloor - 1} \le 3^a$ for every integer $a \ge 1$.
+  \item For all integers $c \ge 7$ and $r \le 16 c$, one has $r + 1 < 2^c$.
+  \item If $n \ge 1$ satisfies $d(n) = 3^r$ ($r \ge 0$), then
+    \begin{equation}\label{eq:three-div}
+      2^{26 r} \le 2^{72748}\,n.
+    \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) Write $a = 10 q + \rho$ with $0 \le \rho \le 9$. Since
+$2^{23} = 8388608 < 9765625 = 5^{10}$ and
+$2^{\lfloor 23 \rho / 10 \rfloor - 1} \le 5^\rho$ for each $1 \le \rho \le 9$
+(direct check), we obtain
+$2^{\lfloor 23 a / 10 \rfloor - 1} \le 2^{23 q} \cdot 5^\rho \le
+5^{10 q + \rho} = 5^a$ (and directly $2^{23 q - 1} \le 2^{23 q} \le 5^{10 q}$
+when $\rho = 0$). Likewise, writing $a = 7 q + \rho$ with $0 \le \rho \le 6$
+and using $2^{11} = 2048 < 2187 = 3^7$ together with
+$2^{\lfloor 11 \rho / 7 \rfloor - 1} \le 3^\rho$ for $1 \le \rho \le 6$ yields
+the second bound.
+
+(2) Putting $u = c - 7 \ge 0$, induction gives $16 u + 113 < 2^{u + 7}$ (at
+$u = 0$, $113 < 128$, and each increment adds $16$ while adding at least $128$
+to the right-hand side), so $r + 1 \le 16 c + 1 = 16 u + 113 < 2^c$.
+
+(3) Write $n = \prod_{w \mid n} w^{\alpha_w}$ with $\alpha_w \ge 1$. Then
+$\prod_{w \mid n} (\alpha_w + 1) = d(n) = 3^r$, so each factor has the form
+$\alpha_w + 1 = 3^{u_w}$ with $u_w \ge 1$, and $\sum_{w \mid n} u_w = r$. Three
+elementary inductions show that for every $u \ge 1$,
+\begin{equation}\label{eq:three-ind}
+  2u \le 3^u - 1, \qquad
+  26 u \le 26 + 7(3^u - 1), \qquad
+  26 u \le 52 + (3^u - 1)
+\end{equation}
+(checked on $u \le 4$, and inductively thereafter since multiplying $3^u$ by
+$3$ exceeds adding $26$ once $u \ge 4$). Define the penalty $\eta(w)$ for each
+prime $w$ by $\eta(w) = 52$ if $w < 128$, $\eta(w) = 26$ if $128 \le w < 8192$,
+and $\eta(w) = 0$ if $w \ge 8192$. By~\eqref{eq:three-ind}:
+\begin{itemize}
+  \item if $w \ge 8192 = 2^{13}$, then
+    $w^{3^{u_w} - 1} \ge (2^{13})^{2 u_w} = 2^{26 u_w}$;
+  \item if $128 \le w < 8192$, then $w \ge 2^7$ and
+    $2^{26} w^{3^{u_w} - 1} \ge 2^{26 + 7(3^{u_w} - 1)} \ge 2^{26 u_w}$;
+  \item if $2 \le w < 128$, then
+    $2^{52} w^{3^{u_w} - 1} \ge 2^{52 + (3^{u_w} - 1)} \ge 2^{26 u_w}$.
+\end{itemize}
+Hence $2^{26 u_w} \le 2^{\eta(w)} w^{\alpha_w}$ for every $w \mid n$. Every
+prime $w < 8192$ lies in $\{2, 3\} \cup \{6k + 1 : 0 \le k \le 1365\} \cup
+\{6k + 5 : 0 \le k \le 1364\}$, a set of size at most $2 + 1366 + 1365 = 2733$,
+and every prime $w < 128$ lies in $\{2\} \cup \{2k + 1 : 0 \le k \le 63\}$, of
+size at most $65$. Writing
+$\eta(w) = 26\,\mathbf{1}_{w < 8192} + 26\,\mathbf{1}_{w < 128}$ gives
+\[
+  \sum_{w \mid n} \eta(w) \le 26 \cdot 2733 + 26 \cdot 65 = 72748,
+\]
+and multiplying the local bounds over all $w \mid n$
+produces~\eqref{eq:three-div}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:pred}]
+(1) Let $p \ge 59$ be prime, put $i = i(p)$, and write $p - 1 = 2m$ with
+$m \ge 29$. By Theorem~\ref{thm:flanking}(1), $a(i - 1) = q^{2m}$ for some
+prime $q$. Suppose for contradiction that $q \notin \{2, 3\}$, so $q \ge 5$ and
+$a(i - 1) \ge 5^{2m}$. As in the proof of Theorem~\ref{thm:flanking},
+$a(k) \ne 2^{p - 1}$ for every $1 \le k < i - 1$. Let
+$n_0 = \min\{j \ge 1 : a(j) \ge 5^{2m}\}$, so $4 \le n_0 \le i - 1$. If
+$a(n_0) \ge B(p)$, Theorem~\ref{thm:cascade} yields
+$1 \le k < n_0 \le i - 1$ with $a(k) = 2^{p - 1}$, impossible. Thus
+$5^{2m} \le a(n_0) < B(p)$ (and also $a(n_0) \ne 2^{2m}$).
+
+Put $u = n_0 - 1 \ge 3$, $D = d_u \ge 2$, $P = D\,t_0(D)$, and $K_0 = K_0(D)$.
+Since $1 \le a(u) < 5^{2m}$, Theorem~\ref{thm:fourth-moment} gives
+\begin{equation}\label{eq:five-div}
+  D^4 < 5091 \cdot 5^{2m} < 5184 \cdot 5^{2m} = (72 \cdot 5^m)^2,
+\end{equation}
+so $D^2 < 72 \cdot 5^m$ and, by Lemma~\ref{lem:dyadic}(2),
+$P < 36 \cdot 5^m \le 5^{2m} - 1$. Moreover,
+$5091 \cdot 5^{2m} = 5091 \cdot 25^m < 2^{13} \cdot 32^m = 2^{5m + 13} \le
+2^{4p}$, so $5^{2m} \le B(p)$ and $P < B(p)$, whence $2^{K_0} = d(P) < 2^p$ and
+$1 \le K_0 \le p - 1$. Lemma~\ref{lem:pump} with $M = 5^{2m}$ therefore gives
+$1 \le K_0 \le p - 2$ and $\pi(X) < 2^{p - 2 - K_0} + K_0 = t + 1$, where
+$X = \lfloor (5^{2m} - 1)/P \rfloor$. We apply Lemma~\ref{lem:cheb}(4) in each
+regime:
+\begin{itemize}
+  \item \emph{If $K_0 = 1$:} Then $P = D$. Put
+    $r = \lfloor 69 m / 20 \rfloor - 6$. Using~\eqref{eq:five-div},
+    $5091 \le 2^{13}$, $4r + 21 \le \lfloor 23(6m)/10 \rfloor - 1$, and
+    Lemma~\ref{lem:base-conv}(1),
+    $(2^{r + 1} P + 1)^4 \le (2^{r + 2} D)^4 \le 2^{4r + 21} \cdot 5^{2m} \le
+    5^{8m}$, so $2^{r + 1} P \le 5^{2m} - 1$ and $X \ge 2^{r + 1}$. Also
+    $t + 1 = 2^{p - 3} + 1 < 2^{p - 2} \le 2^r$, and
+    $r + 1 < 2^{r + 1 - (p - 2)}$ by Lemma~\ref{lem:base-conv}(2) (since
+    $c = r + 1 - (p - 2) \ge 7$ and $r \le 16 c$ for all $m \ge 29$), yielding
+    $(r + 1)(t + 1) < 2^{r + 1}$.
+  \item \emph{If $K_0 = 2$:} By Lemma~\ref{lem:dyadic}(4)
+    and~\eqref{eq:five-div}, $P^8 \le D^{12} \le 5091^3 \cdot 5^{6m}$. Put
+    $r = \lfloor 115 m / 40 \rfloor - 7$. Since $5091^3 < 2^{37}$ and
+    $8r + 53 \le \lfloor 23(10 m)/10 \rfloor - 1$,
+    Lemma~\ref{lem:base-conv}(1) gives
+    $(2^{r + 1} P + 1)^8 \le 2^{8r + 53} \cdot 5^{6m} \le 5^{16 m}$, so
+    $X \ge 2^{r + 1}$. Moreover
+    $t + 1 = 2^{p - 4} + 2 < 2^{p - 3} \le 2^r$ and
+    $r + 1 < 2^{r + 1 - (p - 3)}$ by Lemma~\ref{lem:base-conv}(2), giving
+    $(r + 1)(t + 1) < 2^{r + 1}$.
+  \item \emph{If $3 \le K_0 \le p - 2$:} By Lemma~\ref{lem:base-conv}(2),
+    $K_0 \le p < 2^{p - 5}$, so $t + 1 = 2^{p - 2 - K_0} + K_0 < 2^{p - 4}$.
+    For any $r \ge p + 2$ satisfying $72(2^r + 1) \le 5^m$ and
+    $r \le 16(r + 1 - (p - 4))$, we have
+    $2^{r + 1} P < 72 \cdot 2^r \cdot 5^m < 5^{2m}$ (so $X \ge 2^{r + 1}$) and
+    $r + 1 < 2^{r + 1 - (p - 4)}$ by Lemma~\ref{lem:base-conv}(2), giving
+    $(r + 1)(t + 1) < 2^{r + 1}$. When $p \ge 83$ ($m \ge 41$), choosing
+    $r = \lfloor 23 m / 10 \rfloor - 8$ gives
+    $72(2^r + 1) \le 2^{r + 7} = 2^{\lfloor 23 m / 10 \rfloor - 1} \le 5^m$ by
+    Lemma~\ref{lem:base-conv}(1), together with $r \ge p + 2$ (so
+    $c = r + 1 - (p - 4) \ge 7$) and $r \le 16 c$. For the six remaining primes
+    $p \in \{59, 61, 67, 71, 73, 79\}$ ($m \in \{29, 30, 33, 35, 36, 39\}$),
+    choosing $r = 61, 63, 70, 75, 77, 84$ respectively checks
+    $72(2^r + 1) \le 5^m$, $r \ge p + 2$, and $r \le 16(r - p + 5)$ directly.
+\end{itemize}
+In all three cases Lemma~\ref{lem:cheb}(4) gives $\pi(X) \ge t + 1$, a
+contradiction.
+
+(2) Once $a(i(p) - 1) = 2^{p - 1}$ is known for an odd prime $p$, the identity
+$i(p) - 1 = g(p - 1)$ is immediate: $g(p - 1) \le i(p) - 1$ by definition of
+$g$, while a strict inequality $g(p - 1) < i(p) - 1$ would give
+$d_{g(p - 1)} = p$ and produce an occurrence of $p$ at an index
+$\le g(p - 1) + 1 \le i(p) - 1$, contradicting Theorem~\ref{thm:primes}(2).
+
+For $p \in \{3, 5, 7\}$, Table~\ref{tab:prefix} gives $i(3) = 6$ with
+$a(5) = 4 = 2^2$, $i(5) = 14$ with $a(13) = 16 = 2^4$, and $i(7) = 42$ with
+$a(41) = 64 = 2^6$. Now let $p \ge 250000$ be prime and put $i = i(p) \ge 6$.
+By part~(1), $a(i - 1) \in \{2^{p - 1}, 3^{p - 1}\}$. Suppose for contradiction
+that $a(i - 1) = 3^{p - 1}$. Then $a(k) \ne 2^{p - 1}$ for all
+$1 \le k \le i - 1$. Set $u = i - 2 \ge 4$ and apply
+Lemma~\ref{lem:prime-char}(4) to $d_u\,c_{d_u}(u) = a(i - 1) = 3^{p - 1}$ to
+obtain $1 \le r \le p - 1$ with $d_u = 3^r$ and $c_{3^r}(u) = 3^{p - 1 - r}$.
+\begin{itemize}
+  \item \emph{Case $6r < p$:} Set $D = 3^r$ and
+    $e = e(r) = \lceil \log_2(r + 1) \rceil$. By
+    \eqref{eq:e-alpha}--\eqref{eq:K0-t0}, $K_0(D) = e \ge 1$,
+    $t_0(D) = 3^{2^e - 1 - r}$, and $P(D) = 3^{2^e - 1}$ with
+    $2^e - 1 \le 2r - 1 < p - 1$, so $P(D) \le 3^{p - 1} - 1$ and $e < p$
+    (indeed $2^e \le 2r < p$). Lemma~\ref{lem:pump} with $M = 3^{p - 1}$ yields
+    $e \le p - 2$ and $\pi(X) < 2^{p - 2 - e} + e = t + 1$, where
+    \[
+      X = \left\lfloor \frac{3^{p - 1} - 1}{3^{2^e - 1}} \right\rfloor
+        \ge 3^A - 1, \qquad
+      A = p - 1 - (2^e - 1) \ge p - 2r > \frac{2p}{3}.
+    \]
+    Set $r' = \lfloor 11 A / 7 \rfloor - 3$. By Lemma~\ref{lem:base-conv}(1),
+    $2^{r' + 1} < 2^{\lfloor 11 A / 7 \rfloor - 1} \le 3^A$, so
+    $X \ge 3^A - 1 \ge 2^{r' + 1}$. Since $A > 2p/3$ and $p \ge 250000$, we
+    have $r' \ge \lfloor 22 p / 21 \rfloor - 4 > p + 11000$, while
+    $t + 1 = 2^{p - 2 - e} + e \le 2^{p - 2}$ (for $e = 1$ since
+    $2^{p - 3} + 1 \le 2^{p - 2}$, and for $e \ge 2$ since
+    $2^{p - 2 - e} \le 2^{p - 4}$ and $e < p < 2^{p - 4}$). Since
+    $c = r' + 1 - (p - 2) > 11000$ and $r' \le 24 c$ (as
+    $23 \cdot \frac{11}{7} \cdot \frac{2}{3} = \frac{506}{21} > 24$), the
+    elementary inequality $24 c + 1 < 2^c$ (valid for all $c \ge 9$) gives
+    $r' + 1 < 2^{r' + 1 - (p - 2)}$, whence $(r' + 1)(t + 1) < 2^{r' + 1}$ and
+    $\pi(X) \ge t + 1$ by Lemma~\ref{lem:cheb}(4), a contradiction.
+  \item \emph{Case $6r \ge p$:} Since $d(a(u)) = 3^r$,
+    Lemma~\ref{lem:base-conv}(3) implies $2^{72748}\,a(u) \ge 2^{26 r}$. For
+    $6r \ge p$ and $p \ge 250000$, we have
+    \[
+      6(26 r - 72748) \ge 26 p - 436488 = 24 p + (2p - 436488)
+      \ge 24 p + 63512 > 24 p,
+    \]
+    so $26 r > 72748 + 4p$. Hence $a(u) > 2^{4p} \ge B(p)$, and
+    Theorem~\ref{thm:cascade} supplies an index $1 \le k < u < i - 1$ with
+    $a(k) = 2^{p - 1}$, contradicting avoidance.\qedhere
+\end{itemize}
+\end{proof}
+
+\begin{remark}\label{rem:window}
+In the proof of Theorem~\ref{thm:pred}(2), evaluating the exact prime-sum
+penalty in~\eqref{eq:three-div} over the $1028$ primes $w < 8192$ gives
+$\sum_{w < 8192} \max_{u \ge 1}(26 u - (3^u - 1)\log_2 w) = 3536.56$ (rounded
+to two decimal places), which lowers the $q = 3$ threshold from $250000$ to
+$10610$, and replacing the fourth-moment exponent $\alpha = 4$ in
+Theorem~\ref{thm:fourth-moment} by $\alpha = 3 + \varepsilon$ lowers it further
+to a few hundred primes, while direct sequence computation already confirms
+$p \in \{11, 13, 17, 19\}$ (Table~\ref{tab:primes}; $3^2 = 9$, $3^4 = 81$, and
+$3^6 = 729$ first appear at indices $29, 198, 4138$, well after $g(2) = 5$,
+$g(4) = 13$, and $g(6) = 41$). Closing the remaining finite window completely
+and determining the exact exponential growth rate of $\log_2 i(p) / p$---which
+by~\eqref{eq:prime-bounds} lies in $[1/2, 4]$ asymptotically and stays near $1$
+over the range of Table~\ref{tab:primes}---remain natural directions for
+subsequent work.
+\end{remark}
+
+\section{Formal verification}\label{sec:lean}
+
+All definitions and main theorems in this paper have been formalized and
+mechanically verified in Lean~4 against Mathlib in the single module
+\texttt{OeisA343327.lean} ($3{,}079$ lines), importing
+\path{Mathlib.Data.Nat.Choose.Factorization},
+\path{Mathlib.Data.Nat.Nth},
+\path{Mathlib.Data.Set.Card},
+\path{Mathlib.NumberTheory.ArithmeticFunction.Misc}, and
+\path{Mathlib.Tactic.NormNum.Prime}. The formalization contains zero unproved
+goals, uses no reflective boolean decision procedures, and depends solely on
+the three standard foundational axioms \texttt{propext},
+\texttt{Classical.choice}, and \texttt{Quot.sound}. Every public declaration in
+namespace \texttt{OeisA343327} is listed below with its exact line location in
+ascending order:
+
+{\raggedright
+\begin{itemize}
+  \item \leandecl{OeisA343327.next}{50}, \leandecl{OeisA343327.terms}{55}, and
+    \leandecl{OeisA343327.a}{60}: the recurrence
+    \eqref{eq:def-sum}--\eqref{eq:def-mult} defining OEIS A343327 (1-indexed,
+    with $a(0) = 0$).
+  \item \leandecl{OeisA343327.primeIndex}{63} and
+    \leandecl{OeisA343327.firstTwoPow}{66}: the occurrence-index functions
+    $i(p)$ and $g(e)$.
+  \item \leandecl{OeisA343327.divisor\_fourth\_pow\_le}{1086}:
+    Theorem~\ref{thm:fourth-moment}.
+  \item \leandecl{OeisA343327.two\_pow\_occurs\_before\_threshold}{1646}:
+    Theorem~\ref{thm:cascade}.
+  \item \leandecl{OeisA343327.primes\_strictly\_increasing}{1781}:
+    Theorem~\ref{thm:primes}(1) (Sycamore's natural prime ordering conjecture).
+  \item \leandecl{OeisA343327.existsUnique\_prime\_occurrence}{1899}:
+    Theorem~\ref{thm:primes}(2).
+  \item \leandecl{OeisA343327.nth\_prime\_occurrence\_eq\_nth\_prime}{1922}:
+    Theorem~\ref{thm:primes}(3).
+  \item \leandecl{OeisA343327.odd\_prime\_flanking\_and\_bounds}{2048}:
+    Theorem~\ref{thm:flanking}.
+  \item \leandecl{OeisA343327.firstTwoPow\_spec\_and\_strictMono}{2180}:
+    Theorem~\ref{thm:two-pow}.
+  \item \leandecl{OeisA343327.divisor\_count\_fiber\_infinite}{2279}:
+    Theorem~\ref{thm:fibers}(1).
+  \item \leandecl{OeisA343327.surjective\_pos}{2358}:
+    Theorem~\ref{thm:fibers}(2).
+  \item \leandecl{OeisA343327.multiplicity\_eq}{2368}:
+    Theorem~\ref{thm:fibers}(3).
+  \item \leandecl{OeisA343327.prime\_predecessor\_two\_or\_three\_pow}{2512}:
+    Theorem~\ref{thm:pred}(1).
+  \item \leandecl{OeisA343327.prime\_predecessor\_eq\_two\_pow}{2910}:
+    Theorem~\ref{thm:pred}(2).
+\end{itemize}
+\par}
+
+\begin{thebibliography}{10}
+
+\bibitem{AE44}
+L.~Alaoglu and P.~Erd\H{o}s, \emph{On highly composite and similar numbers},
+Trans.\ Amer.\ Math.\ Soc.\ \textbf{56} (1944), no.~3, 448--469,
+\url{https://doi.org/10.2307/1990319}.
+
+\bibitem{Bow99}
+Christian~G. Bower, \emph{Sequence A050376 in The On-Line Encyclopedia of
+Integer Sequences}, November~15, 1999, \url{https://oeis.org/A050376}.
+
+\bibitem{Ele01}
+Labos Elemer, \emph{Sequence A061286 in The On-Line Encyclopedia of Integer
+Sequences}, May~22, 2001, \url{https://oeis.org/A061286}.
+
+\bibitem{HW08}
+G.~H. Hardy and E.~M. Wright, \emph{An Introduction to the Theory of Numbers},
+6th ed., Oxford Univ.\ Press, Oxford, 2008,
+\url{https://doi.org/10.1093/oso/9780199219858.001.0001}.
+
+\bibitem{Low99}
+J.~Lowell, \emph{Sequence A037992 in The On-Line Encyclopedia of Integer
+Sequences}, 1999, \url{https://oeis.org/A037992}.
+
+\bibitem{NR83}
+J.-L. Nicolas and G.~Robin, \emph{Majorations explicites pour le nombre de
+diviseurs de $N$}, Canad.\ Math.\ Bull.\ \textbf{26} (1983), no.~4, 485--492,
+\url{https://doi.org/10.4153/cmb-1983-078-5}.
+
+\bibitem{Ram15}
+S.~Ramanujan, \emph{Highly composite numbers}, Proc.\ London Math.\ Soc.\ (2)
+\textbf{14} (1915), no.~1, 347--409,
+\url{https://doi.org/10.1112/plms/s2_14.1.347}.
+
+\bibitem{RS62}
+J.~B. Rosser and L.~Schoenfeld, \emph{Approximate formulas for some functions
+of prime numbers}, Illinois J.\ Math.\ \textbf{6} (1962), no.~1, 64--94,
+\url{https://doi.org/10.1215/ijm/1255631807}.
+
+\bibitem{Slo}
+N.~J.~A. Sloane, \emph{Sequence A000005 in The On-Line Encyclopedia of Integer
+Sequences}, \url{https://oeis.org/A000005}.
+
+\bibitem{Syc21}
+David James Sycamore, \emph{Sequence A343327 in The On-Line Encyclopedia of
+Integer Sequences}, April~12, 2021, \url{https://oeis.org/A343327}.
+
+\end{thebibliography}
+
+\end{document}

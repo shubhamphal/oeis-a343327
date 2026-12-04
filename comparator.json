@@ -1,0 +1,24 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "Solution",
+  "theorem_names": [
+    "OeisA343327.divisor_fourth_pow_le",
+    "OeisA343327.two_pow_occurs_before_threshold",
+    "OeisA343327.primes_strictly_increasing",
+    "OeisA343327.existsUnique_prime_occurrence",
+    "OeisA343327.nth_prime_occurrence_eq_nth_prime",
+    "OeisA343327.odd_prime_flanking_and_bounds",
+    "OeisA343327.firstTwoPow_spec_and_strictMono",
+    "OeisA343327.divisor_count_fiber_infinite",
+    "OeisA343327.surjective_pos",
+    "OeisA343327.multiplicity_eq",
+    "OeisA343327.prime_predecessor_two_or_three_pow",
+    "OeisA343327.prime_predecessor_eq_two_pow"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "enable_nanoda": true
+}

@@ -1,0 +1,196 @@
+version: "v0.4"
+
+project:
+  name: "oeis-a343327"
+  description: >-
+    Lean 4 / Mathlib formalization of the companion paper
+    paper/oeis_a343327.tex resolving David James Sycamore's natural prime
+    ordering conjecture (April 12, 2021) for OEIS sequence A343327, defined by
+    a(1) = 1 and a(n + 1) = d(a(n)) * #{1 <= k <= n : d(a(k)) = d(a(n))},
+    together with global surjectivity onto all positive integers, exact
+    multiplicity d(m) - 1 for every m >= 3 (and 2 for m in {1, 2}), composite
+    flanking and two-sided exponential bounds on prime occurrence indices,
+    strict monotonicity of first power-of-two occurrence indices, and the
+    power-of-two prime-predecessor law a(primeIndex p - 1) = 2^(p - 1) for
+    p in {3, 5, 7} and every prime p >= 250000.
+  authors:
+    - "Shubham Milind Phal"
+    - "Gemini (Google DeepMind)"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Shubham Milind Phal"
+
+classification:
+  arxiv: ["math.NT"]
+  msc2020: ["11A25", "11B37", "11A41", "11N56"]
+
+sources:
+  - title: "Natural Ordering of Primes and Complete Fiber Structure of OEIS A343327"
+    authors:
+      - "Shubham Milind Phal"
+      - "Gemini (Google DeepMind)"
+    type: "original-proof"
+    location: "paper/oeis_a343327.tex"
+    relationship: "other"
+    note: "Complete proof of David James Sycamore's natural prime ordering conjecture for OEIS A343327, sharp fourth-moment divisor inequality 25025 d(n)^4 <= 127401984 n, dyadic-completion power-of-two cascade, composite flanking and two-sided exponential bounds on prime indices, strict monotonicity of first power-of-two indices, infinitude of every divisor-count fiber d >= 2, surjectivity, exact multiplicity law, and power-of-two prime-predecessor theorem for p in {3, 5, 7} and all primes p >= 250000, formalized in Lean 4 with companion AMS LaTeX paper (paper/oeis_a343327.tex, paper/oeis_a343327.pdf)."
+    license: "Apache-2.0"
+    author_endorsement: "participated"
+  - title: "Sequence A343327: Start with a(1)=1; thereafter a(n+1) = Sum_{k=1..n such that d(a(k)) = d(a(n))} d(a(k)) where d = A000005"
+    authors:
+      - "David James Sycamore"
+    id: "https://oeis.org/A343327"
+    type: "other"
+    location: "The On-Line Encyclopedia of Integer Sequences, https://oeis.org/A343327 (April 12, 2021)"
+    relationship: "background"
+    note: "Defines OEIS A343327 via a(1) = 1 and a(n + 1) = Sum_{1 <= k <= n, d(a(k)) = d(a(n))} d(a(k)) where d = A000005, conjectures that after the first appearance of 2 the primes appear in natural order, and records unproved structural laws on surjectivity, finite multiplicity d(m) - 1 for m > 2, uniqueness and even composite flanking of odd primes, and prime predecessors 2^(p - 1), with computational data by Michael De Vlieger (May 1, 2021) and PARI script by Michel Marcus (April 28, 2021)."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Sequence A061286: Smallest integer for which the number of divisors is the n-th prime"
+    authors:
+      - "Labos Elemer"
+    id: "https://oeis.org/A061286"
+    type: "other"
+    location: "The On-Line Encyclopedia of Integer Sequences, https://oeis.org/A061286 (May 22, 2001)"
+    relationship: "background"
+    note: "Records 2^(p - 1) as the smallest positive integer with p divisors for primes p, cross-referenced by OEIS A343327."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+  - title: "Majorations explicites pour le nombre de diviseurs de N"
+    authors:
+      - "J.-L. Nicolas"
+      - "G. Robin"
+    id: "https://doi.org/10.4153/cmb-1983-078-5"
+    type: "paper"
+    location: "Canad. Math. Bull. 26 (1983), no. 4, 485-492"
+    relationship: "background"
+    note: "Background on explicit colossally abundant upper bounds for the divisor function d(N)."
+    license: "unknown"
+    author_endorsement: "not-contacted"
+
+status:
+  scope: >-
+    Complete proofs of all twelve exported theorems in namespace OeisA343327:
+    the sharp fourth-moment divisor bound 25025 d(n)^4 <= 127401984 n
+    (divisor_fourth_pow_le); the dyadic-completion power-of-two cascade
+    (two_pow_occurs_before_threshold); Sycamore's natural prime ordering
+    conjecture for 4 <= i < j (primes_strictly_increasing); existence and
+    uniqueness of every prime occurrence at i >= 4
+    (existsUnique_prime_occurrence); order isomorphism between prime
+    occurrences and Nat.nth Nat.Prime (nth_prime_occurrence_eq_nth_prime);
+    prime-power predecessor, even composite successor, and effective two-sided
+    exponential bounds on primeIndex p for every odd prime p
+    (odd_prime_flanking_and_bounds); existence and unconditional strict
+    monotonicity of firstTwoPow on all of Nat
+    (firstTwoPow_spec_and_strictMono); infinitude of every divisor-count fiber
+    d >= 2 (divisor_count_fiber_infinite); surjectivity onto all positive
+    integers (surjective_pos); exact multiplicity 2 for m <= 2 and d(m) - 1 for
+    m >= 3 (multiplicity_eq); exclusion of predecessors q^(p - 1) with q >= 5
+    for all primes p >= 59 (prime_predecessor_two_or_three_pow); and the
+    power-of-two predecessor law a(primeIndex p - 1) = 2^(p - 1) with
+    primeIndex p - 1 = firstTwoPow (p - 1) for p in {3, 5, 7} and every prime
+    p >= 250000 (prime_predecessor_eq_two_pow).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms:
+    - "propext"
+    - "Classical.choice"
+    - "Quot.sound"
+
+automation:
+  methods:
+    - method: "agent"
+      models:
+        - "Gemini"
+      framework: "Google DeepMind multi-agent proving harness"
+      tool_setup: >-
+        Gemini multi-agent system performing proof construction, Lean 4
+        formalization against Mathlib, kernel and axiom verification,
+        comparator checking, and AMS paper preparation.
+
+review:
+  status: "self-assessed"
+  reviewers:
+    - "Shubham Milind Phal"
+  notes: >-
+    Verified statement fidelity against OEIS A343327 (David James Sycamore,
+    April 12, 2021), checked zero-sorry and standard-axiom-only compilation
+    under mathlibStandardSet linters at default heartbeat limits, verified
+    Challenge.lean and Solution.lean via comparator with zero tactic blocks in
+    public definitions and theorem signatures, and checked alignment with
+    paper/oeis_a343327.tex.
+
+dependencies:
+  lean: "leanprover/lean4:v4.35.0-rc2"
+  mathlib: "v4.35.0-rc2"
+
+entrypoints:
+  - path: "OeisA343327.lean"
+    description: "Self-contained formalization proving natural prime ordering, global surjectivity, exact fiber multiplicities, prime-index bounds, firstTwoPow monotonicity, and the power-of-two prime-predecessor theorem for OEIS A343327."
+  - path: "Challenge.lean"
+    description: "Challenge interface declaring the tactic-free public definitions and the twelve target theorems for kernel-level comparator verification."
+  - path: "Solution.lean"
+    description: "Solution entry point re-exporting OeisA343327 for comparator verification."
+
+alignment:
+  definitions: "matched"
+  statements:
+    - source: "Theorem 1.3 (paper/oeis_a343327.tex)"
+      lean: "OeisA343327.divisor_fourth_pow_le"
+      module: "OeisA343327"
+      status: "proved"
+      note: "For every n >= 1, 25025 * d(n)^4 <= 127401984 * n, attained at n = 21621600."
+    - source: "Theorem 1.4 (paper/oeis_a343327.tex)"
+      lean: "OeisA343327.two_pow_occurs_before_threshold"
+      module: "OeisA343327"
+      status: "proved"
+      note: "For every m >= 10 and n >= 1 with a(n) >= ceil(2^(4m) / 5091), there exists 1 <= k < n with a(k) = 2^(m - 1)."
+    - source: "Theorem 1.1(1) (paper/oeis_a343327.tex); OEIS A343327 natural prime ordering conjecture (David James Sycamore, April 12, 2021)"
+      lean: "OeisA343327.primes_strictly_increasing"
+      module: "OeisA343327"
+      status: "proved"
+      note: "For all 4 <= i < j with a(i) and a(j) prime, a(i) < a(j), resolving Sycamore's conjecture."
+    - source: "Theorem 1.1(2) (paper/oeis_a343327.tex)"
+      lean: "OeisA343327.existsUnique_prime_occurrence"
+      module: "OeisA343327"
+      status: "proved"
+      note: "Every prime p occurs at a unique index i >= 4 in OEIS A343327, namely primeIndex p."
+    - source: "Theorem 1.1(3) (paper/oeis_a343327.tex)"
+      lean: "OeisA343327.nth_prime_occurrence_eq_nth_prime"
+      module: "OeisA343327"
+      status: "proved"
+      note: "For every k : Nat, a(Nat.nth (fun i => 4 <= i /\ (a i).Prime) k) = Nat.nth Nat.Prime k."
+    - source: "Theorem 1.2 (paper/oeis_a343327.tex)"
+      lean: "OeisA343327.odd_prime_flanking_and_bounds"
+      module: "OeisA343327"
+      status: "proved"
+      note: "For every odd prime p, a(primeIndex p - 1) = q^(p - 1) for a prime q, a(primeIndex p + 1) is even and composite, 2^((p - 3) / 2) < primeIndex p, and primeIndex p <= p * 2^(4p - 12) for p >= 11."
+    - source: "Theorem 1.5 (paper/oeis_a343327.tex)"
+      lean: "OeisA343327.firstTwoPow_spec_and_strictMono"
+      module: "OeisA343327"
+      status: "proved"
+      note: "Every power of two 2^e occurs at least index firstTwoPow e >= 1, and firstTwoPow is strictly increasing on all of Nat."
+    - source: "Theorem 1.6(1) (paper/oeis_a343327.tex)"
+      lean: "OeisA343327.divisor_count_fiber_infinite"
+      module: "OeisA343327"
+      status: "proved"
+      note: "For every d >= 2, the fiber {n >= 1 : d(a(n)) = d} is infinite."
+    - source: "Theorem 1.6(2) (paper/oeis_a343327.tex)"
+      lean: "OeisA343327.surjective_pos"
+      module: "OeisA343327"
+      status: "proved"
+      note: "For every m >= 1, there exists n >= 1 with a(n) = m."
+    - source: "Theorem 1.6(3) (paper/oeis_a343327.tex)"
+      lean: "OeisA343327.multiplicity_eq"
+      module: "OeisA343327"
+      status: "proved"
+      note: "For every m >= 1, {n >= 1 : a(n) = m}.ncard equals 2 if m <= 2 and d(m) - 1 if m >= 3."
+    - source: "Theorem 1.7(1) (paper/oeis_a343327.tex)"
+      lean: "OeisA343327.prime_predecessor_two_or_three_pow"
+      module: "OeisA343327"
+      status: "proved"
+      note: "For every prime p >= 59, a(primeIndex p - 1) = 2^(p - 1) or a(primeIndex p - 1) = 3^(p - 1)."
+    - source: "Theorem 1.7(2) (paper/oeis_a343327.tex)"
+      lean: "OeisA343327.prime_predecessor_eq_two_pow"
+      module: "OeisA343327"
+      status: "proved"
+      note: "For every prime p in {3, 5, 7} or p >= 250000, a(primeIndex p - 1) = 2^(p - 1) and primeIndex p - 1 = firstTwoPow (p - 1)."
